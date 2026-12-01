@@ -7,7 +7,7 @@ const supabaseClient = createClient(
 // Employment statuses that must not have a working login. Kept in step with the
 // blocked list in supabase/functions/account-admin (set-status). The real lock
 // is the auth ban; this list is what lets the pages explain the refusal.
-const BLOCKED_STATUSES = ["Resigned", "Terminated"];
+const BLOCKED_STATUSES = ["Reassigned", "Resigned", "Terminated"];
 
 function isBlockedStatus(status) {
     return BLOCKED_STATUSES.indexOf(status) !== -1;

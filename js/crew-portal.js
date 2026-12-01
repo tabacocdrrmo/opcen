@@ -138,6 +138,7 @@ function loadProfileView(data) {
     badge.className = "badge fs-6 mt-2";
     if (data.status === "Active") badge.classList.add("bg-success");
     else if (data.status === "On Leave") badge.classList.add("bg-onleave");
+    else if (data.status === "Reassigned") badge.classList.add("bg-primary");
     else if (data.status === "Resigned") badge.classList.add("bg-warning", "text-dark");
     else if (data.status === "Terminated") badge.classList.add("bg-danger");
     else badge.classList.add("bg-secondary");

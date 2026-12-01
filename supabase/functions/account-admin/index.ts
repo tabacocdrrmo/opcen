@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       // expires, so the role check has to carry the status as well. Otherwise a
       // terminated admin could still list accounts or create new ones.
       const status = account.employees?.status;
-      if (status === "Resigned" || status === "Terminated") {
+      if (status === "Reassigned" || status === "Resigned" || status === "Terminated") {
         return json({ error: "This account is no longer active" }, 403);
       }
       return null;
@@ -217,18 +217,18 @@ Deno.serve(async (req) => {
 
     // Blocks or restores a login to match the employee's employment status.
     //
-    // A Resigned or Terminated employee must not be able to sign in, and the
-    // lock has to sit in Supabase Auth rather than the browser: a client-side
-    // check alone would still leave a valid access token able to call the data
-    // functions. Setting the status back to Active or On Leave lifts the ban in
-    // the same call, so reinstatement needs no manual step.
+    // A Reassigned, Resigned or Terminated employee must not be able to sign in,
+    // and the lock has to sit in Supabase Auth rather than the browser: a
+    // client-side check alone would still leave a valid access token able to
+    // call the data functions. Setting the status back to Active or On Leave
+    // lifts the ban in the same call, so reinstatement needs no manual step.
     if (action === "set-status") {
       const denied = await requireAdmin();
       if (denied) return denied;
 
       const employeeId = body.employeeId;
       const status = String(body.status || "").trim();
-      const blockedStatuses = ["Resigned", "Terminated"];
+      const blockedStatuses = ["Reassigned", "Resigned", "Terminated"];
       const knownStatuses = ["Active", "On Leave", ...blockedStatuses];
       if (!employeeId) return json({ error: "employeeId is required" }, 400);
       if (!knownStatuses.includes(status)) return json({ error: "Invalid status" }, 400);

@@ -166,6 +166,7 @@ function renderEmpHeader(emp, entry) {
     if (statusEl) {
         const cls = emp.status === "Active" ? "bg-success"
             : emp.status === "On Leave" ? "bg-info text-dark"
+            : emp.status === "Reassigned" ? "bg-primary"
             : emp.status === "Resigned" ? "bg-warning text-dark"
             : "bg-danger";
         statusEl.className = "badge " + cls;

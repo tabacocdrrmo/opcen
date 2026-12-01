@@ -113,9 +113,9 @@ Deno.serve(async (req) => {
     if (acctErr) throw acctErr;
     const emp = account && account.employees;
 
-    // Resigned / Terminated employees keep a valid token until it expires, so
-    // the account row alone is not enough to authorize a request.
-    if (emp && (emp.status === "Resigned" || emp.status === "Terminated")) {
+    // Reassigned / Resigned / Terminated employees keep a valid token until it
+    // expires, so the account row alone is not enough to authorize a request.
+    if (emp && (emp.status === "Reassigned" || emp.status === "Resigned" || emp.status === "Terminated")) {
       return json({ error: "This account is no longer active" }, 403);
     }
 

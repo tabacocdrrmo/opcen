@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
     // A ban stops the next sign-in, but a token already in a browser stays
     // valid until it expires, so the role alone is not enough here.
     const callerStatus = account?.employees?.status;
-    if (callerStatus === "Resigned" || callerStatus === "Terminated") {
+    if (callerStatus === "Reassigned" || callerStatus === "Resigned" || callerStatus === "Terminated") {
       return json({ error: "This account is no longer active" }, 403);
     }
 

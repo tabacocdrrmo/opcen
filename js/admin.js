@@ -50,8 +50,8 @@ function handleLogout() {
 /**
  * sessionStorage is writable by whoever holds the browser, so the role stored
  * there proves nothing. Re-read the account and its employee status before
- * loading any data: a Resigned or Terminated admin must lose the panel even
- * when their tab still holds an old session.
+ * loading any data: a Reassigned, Resigned or Terminated admin must lose the
+ * panel even when their tab still holds an old session.
  */
 async function checkAdminAccess() {
     try {
@@ -218,6 +218,7 @@ function goToPage(n) {
 function statusBadgeHtml(status) {
     const cls = status === "Active" ? "bg-success"
         : status === "On Leave" ? "bg-info text-dark"
+        : status === "Reassigned" ? "bg-primary"
         : status === "Resigned" ? "bg-warning text-dark"
         : status === "Terminated" ? "bg-danger"
         : "bg-secondary";
@@ -228,6 +229,7 @@ function updateStats(data) {
     document.getElementById("statTotal").innerText = data.length;
     document.getElementById("statActive").innerText = data.filter(e => e.status === "Active").length;
     document.getElementById("statOnLeave").innerText = data.filter(e => e.status === "On Leave").length;
+    document.getElementById("statReassigned").innerText = data.filter(e => e.status === "Reassigned").length;
     document.getElementById("statResigned").innerText = data.filter(e => e.status === "Resigned").length;
     document.getElementById("statTerminated").innerText = data.filter(e => e.status === "Terminated").length;
 }
