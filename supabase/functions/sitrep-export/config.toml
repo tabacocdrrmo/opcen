@@ -1,0 +1,5 @@
+{
+  "name": "sitrep-export",
+  "verify_jwt": false,
+  "timeout": 180
+}
