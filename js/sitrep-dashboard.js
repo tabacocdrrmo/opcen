@@ -48,6 +48,7 @@ const CAUSE_KEYWORDS = {
         "Body Weakness": ["weak", "weakness", "feeble", "exhausted"],
         "Tenderness": ["tender", "tenderness", "sore", "soreness", "painful"],
         "Bleeding": ["nosebleed", "nose bleed", "nose bleeding", "epistaxis", "bleeding", "hemorrhage", "hemorrhaging", "bleeding wound", "uncontrolled bleeding"],
+        "Fracture": ["fracture", "fractured", "broken bone", "broke his arm", "broke her arm", "broke his leg", "broke her leg", "broken ankle", "broken wrist", "broken hand", "broken leg"],
         "Swelling/Inflammation": ["joint swelling", "swelling", "swollen", "swollen joint", "inflammation", "inflamed", "edema"],
         "Skin conditions": ["psoriasis", "skin condition", "skin disease", "skin rash", "rash", "eczema", "dermatitis"],
         "Medical Condition": [],
@@ -109,7 +110,6 @@ const CAUSE_KEYWORDS = {
         "Sports Injury": ["sports injury", "sports-related", "sports related", "sports accident", "sports-based", "during practice", "during training", "training injury", "gym injury", "workout injury", "exercise injury"],
         "Sport event accident": ["during a game", "during game", "during the game", "during a match", "during the match", "basketball game", "volleyball game", "soccer game", "football game", "badminton game", "basketball", "volleyball", "soccer", "football", "badminton", "court", "court sports"],
         "Sprain/strain": ["sprain", "sprained", "strain", "strained", "twisted ankle", "twisted knee", "rolled ankle", "rolled ankle", "muscle strain", "muscle pull", "pulled muscle"],
-        "Fracture": ["fracture", "fractured", "broken bone", "broke his arm", "broke her arm", "broke his leg", "broke her leg", "broken ankle", "broken wrist", "broken hand", "broken leg"],
         "Muscle cramp": ["muscle cramp", "muscle cramps", "leg cramp", "leg cramps", "calf cramp", "charley horse"],
         "Sports fall": ["fell while playing", "fell during the game", "fell during practice", "slipped while playing", "tripped while playing", "collapsed on the court", "collapsed on the field"]
     }
@@ -224,7 +224,7 @@ const CATEGORY_PRECAUTIONS = {
     ],
     "Sports-Related Injury": [
         "Advise venues and barangay on sports-ground first-aid readiness.",
-        "Ensure responders are trained on sprain, fracture, and cramp management.",
+        "Ensure responders are trained on sprain, strain, and cramp management.",
         "Remind units to document what sport/activity was underway for cause tracking."
     ]
 };
@@ -355,15 +355,16 @@ function tagSitrep(row) {
     const text = [
         row["Remarks"], row["Initial Impression"], row["Injuries"], row["Cause of Incident"]
     ].filter(Boolean).join(" ").toLowerCase();
+    const nature = String(row["Nature of Incident"] || "").trim();
     const tags = [];
     Object.keys(CAUSE_DEFS).forEach(name => {
+        if (name === "Fracture" && nature !== "Medical Emergency") return;
         if (CAUSE_DEFS[name].keywords.some(k => new RegExp("\\b" + escapeRegExp(k)).test(text))) tags.push(name);
     });
     const vehicles = splitJoined(row["Involved Vehicle Type"]);
     if (vehicles.length >= 2) tags.push("Collision");
     if (vehicles.some(v => /motorcycle|motorbike/i.test(v))) tags.push("Motorcycle involved");
     const unique = [...new Set(tags)];
-    const nature = String(row["Nature of Incident"] || "").trim();
     const isVehicular = nature === "Vehicular Accident"
         || unique.some(t => CAUSE_DEFS[t] && CAUSE_DEFS[t].category === "Vehicular Accident");
     if (isVehicular) {
