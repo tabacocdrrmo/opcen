@@ -324,7 +324,40 @@ let sitrepLoaded = false;
 let sitrepChartInstances = {};
 let sitrepPage = 1;
 let sitrepTableCause = "";
+let sitrepYearDefaultsApplied = false;
 const SITREP_PAGE_SIZE = 10;
+
+// Latest Call Date (YYYY-MM-DD) in a given calendar year, or "" if none.
+function latestCallDateForYear(year) {
+    let latest = "";
+    sitrepRows.forEach(r => {
+        const d = String(r["Call Date"] || "").slice(0, 10);
+        if (d.startsWith(year + "-") && d > latest) latest = d;
+    });
+    return latest;
+}
+
+// Default SITREP Insights to the current calendar year (system date) when it has
+// data, otherwise to the latest year that does. Called once so refreshes never
+// overwrite a range chosen by the user.
+function applySitrepYearDefaults(force) {
+    const fromEl = document.getElementById("sitrepDateFrom");
+    const toEl = document.getElementById("sitrepDateTo");
+    const yearEl = document.getElementById("sitrepYearFilter");
+    if (!fromEl || !toEl) return;
+    if (!force && (fromEl.value || toEl.value || (yearEl && yearEl.value))) return;
+    const currentYear = new Date().getFullYear();
+    const yearsWithData = uniqueSorted(
+        sitrepRows.map(r => String(r["Call Date"] || "").slice(0, 4)).filter(s => /^\d{4}$/.test(s))
+    );
+    const year = latestCallDateForYear(String(currentYear))
+        ? String(currentYear)
+        : (yearsWithData.length ? yearsWithData[yearsWithData.length - 1] : String(currentYear));
+    const latest = latestCallDateForYear(year);
+    fromEl.value = year + "-01-01";
+    toEl.value = latest || "";
+    if (yearEl) yearEl.value = year;
+}
 
 function esc(v) {
     return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -414,6 +447,10 @@ async function loadSitrepDashboard(force) {
         sitrepLog = data.log || [];
         sitrepLoaded = true;
         populateSitrepFilters();
+        if (!sitrepYearDefaultsApplied) {
+            applySitrepYearDefaults();
+            sitrepYearDefaultsApplied = true;
+        }
         renderSitrepDashboard();
     } catch (err) {
         if (body) body.innerHTML = '<tr><td colspan="9" class="text-center text-danger py-4">Failed to load SITREP data: ' + esc(err.message || err) + '</td></tr>';
@@ -424,6 +461,16 @@ function populateSitrepFilters() {
     const teams = uniqueSorted(sitrepRows.flatMap(r => teamNames(r["Assigned Team"])));
     const natures = uniqueSorted(sitrepRows.map(r => String(r["Nature of Incident"] || "").trim()).filter(Boolean));
     const barangays = uniqueSorted(sitrepRows.flatMap(r => normalizePlaces(placeText(r))).filter(Boolean));
+    const yearEl = document.getElementById("sitrepYearFilter");
+    if (yearEl) {
+        const prev = yearEl.value;
+        const years = uniqueSorted([
+            String(new Date().getFullYear()),
+            ...sitrepRows.map(r => String(r["Call Date"] || "").slice(0, 4)).filter(s => /^\d{4}$/.test(s))
+        ]).reverse();
+        yearEl.innerHTML = '<option value="">All Years</option>' + years.map(y => `<option>${esc(y)}</option>`).join("");
+        yearEl.value = prev;
+    }
     fillSelect("sitrepTeamFilter", teams, "All Teams");
     fillSelect("sitrepNatureFilter", natures, "All Natures");
     fillSelect("sitrepBarangayFilter", barangays, "All Places");
@@ -457,10 +504,11 @@ function fillSelect(id, values, allLabel) {
 }
 
 function resetSitrepFilters() {
-    ["sitrepDateFrom", "sitrepDateTo", "sitrepTeamFilter", "sitrepNatureFilter", "sitrepBarangayFilter", "sitrepCauseFilter"].forEach(id => {
+    ["sitrepDateFrom", "sitrepDateTo", "sitrepYearFilter", "sitrepTeamFilter", "sitrepNatureFilter", "sitrepBarangayFilter", "sitrepCauseFilter"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = "";
     });
+    applySitrepYearDefaults(true);
     sitrepTableCause = "";
     sitrepPage = 1;
     renderSitrepDashboard();
@@ -481,6 +529,23 @@ function applyPlaceFilter(place) {
         sel.value = place || "";
         sel.dispatchEvent(new Event("change"));
     }
+}
+
+// Selecting a year also sets From/To to that year's span so the two filters
+// never contradict each other. "All Years" clears the date bounds.
+function applySitrepYearFilter(year) {
+    const fromEl = document.getElementById("sitrepDateFrom");
+    const toEl = document.getElementById("sitrepDateTo");
+    if (year) {
+        if (fromEl) fromEl.value = year + "-01-01";
+        if (toEl) toEl.value = latestCallDateForYear(year);
+    } else {
+        if (fromEl) fromEl.value = "";
+        if (toEl) toEl.value = "";
+    }
+    sitrepTableCause = "";
+    sitrepPage = 1;
+    renderSitrepDashboard();
 }
 
 function expandSitrepCard(cardId) {
@@ -511,6 +576,8 @@ function matchesCause(r, cause) {
 
 function getFilteredSitreps(opts) {
     const { excludePlace } = opts || {};
+    const yearEl = document.getElementById("sitrepYearFilter");
+    const year = yearEl ? yearEl.value : "";
     const from = document.getElementById("sitrepDateFrom").value;
     const to = document.getElementById("sitrepDateTo").value;
     const team = document.getElementById("sitrepTeamFilter").value;
@@ -519,7 +586,8 @@ function getFilteredSitreps(opts) {
     const cause = document.getElementById("sitrepCauseFilter").value;
 
     return sitrepRows.filter(r => {
-        const d = String(r["Call Date"] || "");
+        const d = String(r["Call Date"] || "").slice(0, 10);
+        if (year && !d.startsWith(year + "-")) return false;
         if (from && d < from) return false;
         if (to && d > to) return false;
         if (team && !teamMatches(r["Assigned Team"], team)) return false;
@@ -1206,6 +1274,10 @@ document.addEventListener("DOMContentLoaded", function () {
             if (tr) showSitrepDetail(tr.getAttribute("data-no"));
         });
     }
+    const yearEl = document.getElementById("sitrepYearFilter");
+    if (yearEl) yearEl.addEventListener("change", function () {
+        applySitrepYearFilter(yearEl.value);
+    });
     ["sitrepDateFrom", "sitrepDateTo", "sitrepTeamFilter", "sitrepNatureFilter", "sitrepBarangayFilter", "sitrepCauseFilter"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener("change", function () {
