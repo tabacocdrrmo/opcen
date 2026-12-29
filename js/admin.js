@@ -38,7 +38,7 @@ function teamDisplayLabel(team) {
 
 function teamBadgeHtml(team, empId) {
     const label = teamDisplayLabel(team);
-    return `<button type="button" class="team-pill ${teamColorClass(team)}" onclick="openSingleTeamModal(${empId})" title="Change team &amp; SITREP roles"><span class="team-dot"></span>${escapeHtml(label)}<i class="fa-solid fa-pen team-edit-icon"></i></button>`;
+    return `<button type="button" class="team-pill ${teamColorClass(team)}" onclick="openSingleTeamModal(${empId})" title="Change team &amp; SITREP roles"><span class="team-dot"></span>${escapeHtml(label)}</button>`;
 }
 
 function setEmpTeamChoice(team) {
@@ -194,33 +194,33 @@ function renderTable() {
         const statusBadge = statusBadgeHtml(emp.status);
         const teamBadge = teamBadgeHtml(emp.team, emp.employeeId);
         const checked = selectedEmployeeIds.has(emp.employeeId) ? "checked" : "";
-        const roleBadge = emp.role === "admin"
-            ? '<span class="badge bg-warning text-dark">Admin</span>'
+        const roleTag = emp.role === "admin"
+            ? '<span class="role-tag role-tag-admin">Admin</span>'
             : emp.role === "operator"
-                ? '<span class="badge bg-info text-dark">Operator</span>'
-                : '<span class="badge bg-secondary">Staff</span>';
+                ? '<span class="role-tag role-tag-operator">Operator</span>'
+                : '<span class="role-tag role-tag-staff">Staff</span>';
 
         return `<tr>
             <td data-label="Select" class="text-center"><input type="checkbox" class="form-check-input emp-row-check" ${checked} onchange="toggleEmployeeSelected(${emp.employeeId}, this.checked)" aria-label="Select ${escapeHtml(name)}"></td>
             <td data-label="Name" class="fw-medium">${escapeHtml(name)}</td>
-            <td data-label="Employee ID">${escapeHtml(emp.employee_id)}</td>
+            <td data-label="Employee ID"><span class="emp-id-chip">${escapeHtml(emp.employee_id)}</span></td>
             <td data-label="Team">${teamBadge}</td>
             <td data-label="Position" class="d-none d-md-table-cell">${escapeHtml(emp.position)}</td>
             <td data-label="Emp. Type" class="d-none d-lg-table-cell">${escapeHtml(emp.employment_type)}</td>
             <td data-label="Status">${statusBadge}</td>
-            <td data-label="Role" class="d-none d-sm-table-cell">${roleBadge}</td>
+            <td data-label="Role" class="d-none d-sm-table-cell">${roleTag}</td>
             <td data-label="Actions" class="text-end">
-                <div class="d-flex gap-1 justify-content-end">
-                    <button class="btn btn-outline-primary btn-sm py-0" onclick="openStatusModal(${emp.employeeId}, '${escapeHtml(name)}', '${emp.status}')" title="Change Status">
+                <div class="d-flex gap-1 justify-content-end emp-actions">
+                    <button class="btn btn-sm py-0 emp-act-btn emp-act-status" onclick="openStatusModal(${emp.employeeId}, '${escapeHtml(name)}', '${emp.status}')" title="Change Status" aria-label="Change Status">
                         <i class="fa-solid fa-flag"></i>
                     </button>
-                    <button class="btn btn-outline-info btn-sm py-0" onclick="openViewModal(${emp.employeeId})" title="View Details">
+                    <button class="btn btn-sm py-0 emp-act-btn emp-act-view" onclick="openViewModal(${emp.employeeId})" title="View Details" aria-label="View Details">
                         <i class="fa-solid fa-eye"></i>
                     </button>
-                    <button class="btn btn-outline-secondary btn-sm py-0" onclick="openEditEmployeeModal(${emp.employeeId})" title="Edit Details">
+                    <button class="btn btn-sm py-0 emp-act-btn emp-act-edit" onclick="openEditEmployeeModal(${emp.employeeId})" title="Edit Details" aria-label="Edit Details">
                         <i class="fa-solid fa-pen"></i>
                     </button>
-                    <button class="btn btn-outline-danger btn-sm py-0" onclick="deleteEmployee(${emp.employeeId})" title="Delete">
+                    <button class="btn btn-sm py-0 emp-act-btn emp-act-delete" onclick="deleteEmployee(${emp.employeeId})" title="Delete" aria-label="Delete">
                         <i class="fa-solid fa-trash"></i>
                     </button>
                 </div>
@@ -535,13 +535,14 @@ function goToPage(n) {
 }
 
 function statusBadgeHtml(status) {
-    const cls = status === "Active" ? "bg-success"
-        : status === "On Leave" ? "bg-info text-dark"
-        : status === "Reassigned" ? "bg-primary"
-        : status === "Resigned" ? "bg-warning text-dark"
-        : status === "Terminated" ? "bg-danger"
-        : "bg-secondary";
-    return `<span class="badge ${cls}">${escapeHtml(status)}</span>`;
+    const s = String(status || "");
+    const cls = s === "Active" ? "status-pill-active"
+        : s === "On Leave" ? "status-pill-leave"
+        : s === "Reassigned" ? "status-pill-reassigned"
+        : s === "Resigned" ? "status-pill-resigned"
+        : s === "Terminated" ? "status-pill-terminated"
+        : "status-pill-neutral";
+    return `<span class="status-pill ${cls}">${escapeHtml(s)}</span>`;
 }
 
 function updateStats(data) {

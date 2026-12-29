@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/admin.css?v=20261229-3">
+    <link rel="stylesheet" href="css/admin.css?v=20261229-7">
 </head>
 <body>
 
@@ -79,16 +79,20 @@
 
             <!-- ========== Employees Page ========== -->
             <div id="page-employees" class="page-section">
-                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
-                    <h4 class="mb-0">Employee Management</h4>
-                    <div class="d-flex flex-wrap gap-2">
-                        <div style="min-width: 210px;">
-                            <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Search name, ID, position..." oninput="filterTable()">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h4 class="emp-page-title mb-1">Employee Management</h4>
+                        <p class="emp-page-subtitle mb-0">Manage team assignments, SITREP roles, and employee records.</p>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 emp-toolbar">
+                        <div class="emp-search-wrap">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="searchInput" class="form-control emp-search-input" placeholder="Search name, ID, position..." oninput="filterTable()">
                         </div>
-                        <button class="btn btn-primary btn-sm" onclick="openAddEmployeeModal()">
+                        <button class="btn btn-primary emp-btn-primary" onclick="openAddEmployeeModal()">
                             <i class="fa-solid fa-user-plus"></i> Add Employee
                         </button>
-                        <button class="btn btn-outline-success btn-sm" onclick="exportEmployees()">
+                        <button class="btn emp-btn-export" onclick="exportEmployees()">
                             <i class="fa-solid fa-download"></i> Export
                         </button>
                     </div>
@@ -96,59 +100,76 @@
 
                 <div class="row g-2 g-md-3 mb-4" id="statsRow">
                     <div class="col-6 col-md-2">
-                        <div class="card stat-card border-primary">
-                            <div class="card-body text-center py-3">
-                                <div class="text-muted small text-uppercase">Total</div>
-                                <div class="fw-bold fs-4 text-primary" id="statTotal">0</div>
+                        <div class="card stat-card stat-soft stat-soft-blue">
+                            <div class="card-body stat-soft-body">
+                                <span class="stat-soft-icon"><i class="fa-solid fa-users"></i></span>
+                                <div class="stat-soft-text">
+                                    <div class="stat-soft-label">Total</div>
+                                    <div class="stat-soft-value" id="statTotal">0</div>
+                                </div>
                             </div>
                         </div>
                     </div>
                     <div class="col-6 col-md-2">
-                        <div class="card stat-card border-success">
-                            <div class="card-body text-center py-3">
-                                <div class="text-muted small text-uppercase">Active</div>
-                                <div class="fw-bold fs-4 text-success" id="statActive">0</div>
+                        <div class="card stat-card stat-soft stat-soft-green">
+                            <div class="card-body stat-soft-body">
+                                <span class="stat-soft-icon"><i class="fa-solid fa-user-check"></i></span>
+                                <div class="stat-soft-text">
+                                    <div class="stat-soft-label">Active</div>
+                                    <div class="stat-soft-value" id="statActive">0</div>
+                                </div>
                             </div>
                         </div>
                     </div>
                     <div class="col-6 col-md-2">
-                        <div class="card stat-card stat-orange">
-                            <div class="card-body text-center py-3">
-                                <div class="text-muted small text-uppercase">On Leave</div>
-                                <div class="fw-bold fs-4" id="statOnLeave" style="color: #e67e22;">0</div>
+                        <div class="card stat-card stat-soft stat-soft-cyan">
+                            <div class="card-body stat-soft-body">
+                                <span class="stat-soft-icon"><i class="fa-solid fa-calendar-day"></i></span>
+                                <div class="stat-soft-text">
+                                    <div class="stat-soft-label">On Leave</div>
+                                    <div class="stat-soft-value" id="statOnLeave">0</div>
+                                </div>
                             </div>
                         </div>
                     </div>
                     <div class="col-6 col-md-2">
-                        <div class="card stat-card border-primary">
-                            <div class="card-body text-center py-3">
-                                <div class="text-muted small text-uppercase">Reassigned</div>
-                                <div class="fw-bold fs-4 text-primary" id="statReassigned">0</div>
+                        <div class="card stat-card stat-soft stat-soft-violet">
+                            <div class="card-body stat-soft-body">
+                                <span class="stat-soft-icon"><i class="fa-solid fa-right-left"></i></span>
+                                <div class="stat-soft-text">
+                                    <div class="stat-soft-label">Reassigned</div>
+                                    <div class="stat-soft-value" id="statReassigned">0</div>
+                                </div>
                             </div>
                         </div>
                     </div>
                     <div class="col-6 col-md-2">
-                        <div class="card stat-card border-warning">
-                            <div class="card-body text-center py-3">
-                                <div class="text-muted small text-uppercase">Resigned</div>
-                                <div class="fw-bold fs-4 text-warning" id="statResigned">0</div>
+                        <div class="card stat-card stat-soft stat-soft-amber">
+                            <div class="card-body stat-soft-body">
+                                <span class="stat-soft-icon"><i class="fa-solid fa-user-minus"></i></span>
+                                <div class="stat-soft-text">
+                                    <div class="stat-soft-label">Resigned</div>
+                                    <div class="stat-soft-value" id="statResigned">0</div>
+                                </div>
                             </div>
                         </div>
                     </div>
                     <div class="col-6 col-md-2">
-                        <div class="card stat-card border-danger">
-                            <div class="card-body text-center py-3">
-                                <div class="text-muted small text-uppercase">Terminated</div>
-                                <div class="fw-bold fs-4 text-danger" id="statTerminated">0</div>
+                        <div class="card stat-card stat-soft stat-soft-red">
+                            <div class="card-body stat-soft-body">
+                                <span class="stat-soft-icon"><i class="fa-solid fa-user-slash"></i></span>
+                                <div class="stat-soft-text">
+                                    <div class="stat-soft-label">Terminated</div>
+                                    <div class="stat-soft-value" id="statTerminated">0</div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="card shadow-sm">
-                    <div class="card-header bg-white py-2 px-3 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="card emp-table-card">
+                    <div class="card-header emp-table-toolbar d-flex flex-wrap align-items-center">
                         <div id="teamFilterPills" class="team-filter-pills" role="group" aria-label="Filter employees by team"></div>
-                        <span class="small text-muted d-none d-xl-inline"><i class="fa-regular fa-hand-pointer me-1"></i>Click a team badge to change team &amp; roles</span>
                     </div>
                     <div id="teamBulkBar" class="team-bulk-bar d-none px-3 py-2 flex-wrap align-items-center gap-2">
                         <span class="fw-semibold"><i class="fa-solid fa-square-check me-1 text-primary"></i><span id="teamSelectedCount">0 selected</span></span>
@@ -160,8 +181,8 @@
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
-                            <table class="table table-sm table-hover mb-0 align-middle" id="employeeTable">
-                                <thead class="table-dark">
+                            <table class="table table-hover mb-0 align-middle" id="employeeTable">
+                                <thead>
                                     <tr>
                                         <th class="text-center"><input type="checkbox" id="selectAllEmployees" onchange="toggleSelectAllPage(this.checked)" title="Select all on this page"></th>
                                         <th>Name</th>
@@ -887,13 +908,13 @@
                         </div>
                         <div class="d-flex flex-wrap gap-2" id="teamAssignRolePills">
                             <input class="btn-check" type="checkbox" name="teamAssignRole" id="taRoleSic" value="sic" autocomplete="off">
-                            <label class="btn btn-outline-primary btn-sm role-pill" for="taRoleSic"><i class="fa-solid fa-star me-1"></i>SIC</label>
+                            <label class="btn btn-sm role-pill role-pill-sic" for="taRoleSic"><i class="fa-solid fa-star me-1"></i>SIC</label>
                             <input class="btn-check" type="checkbox" name="teamAssignRole" id="taRoleOperator" value="operator" autocomplete="off">
-                            <label class="btn btn-outline-primary btn-sm role-pill" for="taRoleOperator"><i class="fa-solid fa-headset me-1"></i>Operator</label>
+                            <label class="btn btn-sm role-pill role-pill-operator" for="taRoleOperator"><i class="fa-solid fa-headset me-1"></i>Operator</label>
                             <input class="btn-check" type="checkbox" name="teamAssignRole" id="taRoleDriver" value="driver" autocomplete="off">
-                            <label class="btn btn-outline-primary btn-sm role-pill" for="taRoleDriver"><i class="fa-solid fa-truck-medical me-1"></i>Driver</label>
+                            <label class="btn btn-sm role-pill role-pill-driver" for="taRoleDriver"><i class="fa-solid fa-truck-medical me-1"></i>Driver</label>
                             <input class="btn-check" type="checkbox" name="teamAssignRole" id="taRoleResponder" value="responder" autocomplete="off">
-                            <label class="btn btn-outline-primary btn-sm role-pill" for="taRoleResponder"><i class="fa-solid fa-kit-medical me-1"></i>Responder</label>
+                            <label class="btn btn-sm role-pill role-pill-responder" for="taRoleResponder"><i class="fa-solid fa-kit-medical me-1"></i>Responder</label>
                         </div>
                         <div class="form-text mt-2" id="teamAssignRolesHint">Controls which SITREP dropdowns they appear in for their team (PCR By follows Responders).</div>
                     </div>
@@ -1087,13 +1108,13 @@
                                 <label class="form-label small fw-semibold mb-2">SITREP Dropdown Roles</label>
                                 <div class="d-flex flex-wrap gap-2">
                                     <input class="btn-check" type="checkbox" name="empSitrepRole" id="empSitrepRoleSic" value="sic" autocomplete="off" onchange="markSitrepRolesTouched()">
-                                    <label class="btn btn-outline-primary btn-sm role-pill" for="empSitrepRoleSic"><i class="fa-solid fa-star me-1"></i>SIC</label>
+                                    <label class="btn btn-sm role-pill role-pill-sic" for="empSitrepRoleSic"><i class="fa-solid fa-star me-1"></i>SIC</label>
                                     <input class="btn-check" type="checkbox" name="empSitrepRole" id="empSitrepRoleOperator" value="operator" autocomplete="off" onchange="markSitrepRolesTouched()">
-                                    <label class="btn btn-outline-primary btn-sm role-pill" for="empSitrepRoleOperator"><i class="fa-solid fa-headset me-1"></i>Operator</label>
+                                    <label class="btn btn-sm role-pill role-pill-operator" for="empSitrepRoleOperator"><i class="fa-solid fa-headset me-1"></i>Operator</label>
                                     <input class="btn-check" type="checkbox" name="empSitrepRole" id="empSitrepRoleDriver" value="driver" autocomplete="off" onchange="markSitrepRolesTouched()">
-                                    <label class="btn btn-outline-primary btn-sm role-pill" for="empSitrepRoleDriver"><i class="fa-solid fa-truck-medical me-1"></i>Driver</label>
+                                    <label class="btn btn-sm role-pill role-pill-driver" for="empSitrepRoleDriver"><i class="fa-solid fa-truck-medical me-1"></i>Driver</label>
                                     <input class="btn-check" type="checkbox" name="empSitrepRole" id="empSitrepRoleResponder" value="responder" autocomplete="off" onchange="markSitrepRolesTouched()">
-                                    <label class="btn btn-outline-primary btn-sm role-pill" for="empSitrepRoleResponder"><i class="fa-solid fa-kit-medical me-1"></i>Responder</label>
+                                    <label class="btn btn-sm role-pill role-pill-responder" for="empSitrepRoleResponder"><i class="fa-solid fa-kit-medical me-1"></i>Responder</label>
                                 </div>
                                 <div class="form-text mt-2">Which SITREP dropdowns they appear in for their team (multi-role allowed; PCR By follows Responders).</div>
                             </div>
@@ -1232,7 +1253,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="js/supabase-client.js"></script>
-    <script src="js/admin.js?v=20261229-3"></script>
+    <script src="js/admin.js?v=20261229-6"></script>
     <script src="js/sitrep-dashboard.js"></script>
     <script src="js/sitrep-roster.js"></script>
     <script src="js/team-dashboard.js"></script>
