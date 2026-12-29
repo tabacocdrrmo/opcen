@@ -4,29 +4,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Panel - CDRRMO Tabaco City</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/admin.css?v=20261229-3">
 </head>
-<body class="bg-light">
+<body>
 
     <!-- Top Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark" style="min-height: 56px;">
-        <div class="container-fluid px-3">
-            <button class="btn btn-outline-light btn-sm me-2" onclick="toggleSidebar()" title="Toggle sidebar">
-                <i class="fa-solid fa-bars"></i>
-            </button>
-            <a class="navbar-brand py-0" href="index.html">
-                <img src="assets/images/logo.png" alt="" width="28" height="28" class="d-inline-block align-text-top me-2">
-                CDRRMO Admin
-            </a>
-            <div class="d-flex align-items-center gap-2 ms-auto">
-                <span class="badge bg-warning text-dark d-none d-sm-inline">Admin</span>
-                <span class="text-white small d-none d-sm-inline" id="adminUserDisplay">—</span>
-                <a href="crew-portal.html" class="btn btn-outline-light btn-sm">
-                    <i class="fa-solid fa-user"></i> <span class="d-none d-sm-inline">My Profile</span>
+    <nav class="navbar admin-topbar navbar-expand-lg sticky-top">
+        <div class="container-fluid px-3 px-md-4">
+            <div class="d-flex align-items-center gap-2 gap-md-3">
+                <button type="button" id="sidebarToggleBtn" class="topbar-icon-btn" onclick="toggleSidebar()" title="Toggle sidebar" aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="true">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <a class="navbar-brand topbar-brand d-flex align-items-center gap-2 py-0" href="index.html">
+                    <img src="assets/images/logo.png" alt="" width="32" height="32" class="topbar-logo">
+                    <span class="topbar-brand-text">CDRRMO Admin</span>
                 </a>
-                <button class="btn btn-outline-light btn-sm" onclick="handleLogout()">
+                <span class="topbar-divider d-none d-md-block"></span>
+                <span class="topbar-page-title d-none d-md-block" id="topbarPageTitle">Employee Management</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 ms-auto">
+                <span class="topbar-admin-badge d-none d-sm-inline-flex"><i class="fa-solid fa-shield-halved"></i> Admin</span>
+                <div class="topbar-user d-none d-md-flex align-items-center gap-2">
+                    <span class="topbar-user-avatar"><i class="fa-solid fa-user"></i></span>
+                    <span class="topbar-username" id="adminUserDisplay">—</span>
+                </div>
+                <a href="crew-portal.html" class="btn btn-sm topbar-soft-btn">
+                    <i class="fa-regular fa-user me-1"></i> <span class="d-none d-sm-inline">My Profile</span>
+                </a>
+                <button type="button" class="topbar-icon-btn topbar-logout-btn" onclick="handleLogout()" title="Sign out" aria-label="Sign out">
                     <i class="fa-solid fa-right-from-bracket"></i>
                 </button>
             </div>
@@ -36,36 +46,36 @@
     <!-- Backdrop for mobile -->
     <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar()"></div>
 
-    <div class="d-flex">
+    <div class="admin-shell d-flex">
 
         <!-- Sidebar -->
-        <aside class="sidebar bg-dark" id="sidebar">
+        <aside class="sidebar" id="sidebar" aria-label="Admin navigation">
             <div class="sidebar-heading"><span>Main Menu</span></div>
-            <a href="#" class="nav-link" data-page="employees" onclick="switchPage('employees')">
-                <i class="fa-solid fa-users"></i><span> Employees</span>
+            <a href="#" class="nav-link active" data-page="employees" data-label="Employees" aria-current="page" onclick="switchPage('employees'); return false;">
+                <i class="fa-solid fa-users"></i><span>Employees</span>
             </a>
-            <a href="#" class="nav-link" data-page="sitrep-insights" onclick="switchPage('sitrep-insights')">
-                <i class="fa-solid fa-chart-line"></i><span> SITREP Insights</span>
+            <a href="#" class="nav-link" data-page="sitrep-insights" data-label="SITREP Insights" onclick="switchPage('sitrep-insights'); return false;">
+                <i class="fa-solid fa-chart-line"></i><span>SITREP Insights</span>
             </a>
-            <a href="#" class="nav-link" data-page="team-dashboard" onclick="switchPage('team-dashboard')">
-                <i class="fa-solid fa-people-group"></i><span> Team Dashboard</span>
+            <a href="#" class="nav-link" data-page="team-dashboard" data-label="Team Dashboard" onclick="switchPage('team-dashboard'); return false;">
+                <i class="fa-solid fa-people-group"></i><span>Team Dashboard</span>
             </a>
-            <a href="#" class="nav-link" data-page="employee-dashboard" onclick="switchPage('employee-dashboard')">
-                <i class="fa-solid fa-user"></i><span> Employee Dashboard</span>
+            <a href="#" class="nav-link" data-page="employee-dashboard" data-label="Employee Dashboard" onclick="switchPage('employee-dashboard'); return false;">
+                <i class="fa-solid fa-user"></i><span>Employee Dashboard</span>
             </a>
-            <a href="#" class="nav-link" data-page="leave" onclick="switchPage('leave')">
-                <i class="fa-solid fa-calendar-alt"></i><span> Leave Requests</span>
+            <a href="#" class="nav-link" data-page="leave" data-label="Leave Requests" onclick="switchPage('leave'); return false;">
+                <i class="fa-solid fa-calendar-alt"></i><span>Leave Requests</span>
             </a>
-            <a href="#" class="nav-link" data-page="accounts" onclick="switchPage('accounts')">
-                <i class="fa-solid fa-user-lock"></i><span> Accounts</span>
+            <a href="#" class="nav-link" data-page="accounts" data-label="Accounts" onclick="switchPage('accounts'); return false;">
+                <i class="fa-solid fa-user-lock"></i><span>Accounts</span>
             </a>
-            <a href="#" class="nav-link" data-page="settings" onclick="switchPage('settings')">
-                <i class="fa-solid fa-gear"></i><span> Settings</span>
+            <a href="#" class="nav-link" data-page="settings" data-label="Settings" onclick="switchPage('settings'); return false;">
+                <i class="fa-solid fa-gear"></i><span>Settings</span>
             </a>
         </aside>
 
         <!-- Main Content -->
-        <main class="flex-grow-1 p-3 p-md-4" style="min-height: calc(100vh - 56px);">
+        <main class="admin-main flex-grow-1 p-3 p-md-4" id="adminMain">
 
             <!-- ========== Employees Page ========== -->
             <div id="page-employees" class="page-section">
@@ -647,141 +657,148 @@
 
             <!-- ========== Employee Dashboard Page ========== -->
             <div id="page-employee-dashboard" class="page-section d-none">
-                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
-                    <h4 class="mb-0">Employee Dashboard</h4>
-                    <div class="d-flex gap-2 align-items-center">
-                        <select id="empDashboardSelect" class="form-select form-select-sm" style="min-width:220px;">
+                <div class="emp-dash-header d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+                    <div>
+                        <h4 class="emp-page-title mb-1">Employee Dashboard</h4>
+                        <p class="emp-page-subtitle mb-0">Individual SITREP activity, response times, and HR summary.</p>
+                    </div>
+                    <div class="emp-dash-controls d-flex flex-wrap align-items-center gap-2">
+                        <label for="empDashboardSelect" class="visually-hidden">Select Employee</label>
+                        <select id="empDashboardSelect" class="form-select emp-dash-select">
                             <option value="">-- Select Employee --</option>
                         </select>
-                        <button class="btn btn-outline-secondary btn-sm" onclick="loadEmployeeDashboard(true)">
+                        <button type="button" class="btn emp-refresh-btn" onclick="loadEmployeeDashboard(true)" title="Refresh employee data">
                             <i class="fa-solid fa-rotate"></i> Refresh
                         </button>
                     </div>
                 </div>
 
                 <div id="empDashboardEmpty">
-                    <div class="text-muted text-center py-5">
-                        <i class="fa-solid fa-user fa-2x mb-2" style="opacity:.3;"></i>
-                        <p class="mb-0">Select an employee to see their SITREP activity and HR summary.</p>
+                    <div class="emp-empty-card">
+                        <div class="emp-empty-icon"><i class="fa-regular fa-user"></i></div>
+                        <h5 class="emp-empty-title">Select an employee</h5>
+                        <p class="emp-empty-text mb-0">Choose a team member above to see their SITREP activity, role involvement, response times, and approved leave.</p>
                     </div>
                 </div>
 
                 <div id="empDashboardContent" class="d-none">
-                    <div class="card shadow-sm mb-3">
-                        <div class="card-body">
-                            <div class="d-flex flex-wrap align-items-center gap-3">
-                                <img id="empAvatar" src="" alt="avatar" class="rounded-circle border"
-                                     style="width:80px;height:80px;object-fit:cover;background:#e9ecef;">
-                                <div class="flex-grow-1">
-                                    <div class="h5 mb-1"><span id="empName">—</span> <span class="badge" id="empStatusBadge">—</span></div>
-                                    <div class="small text-muted"><span id="empPosition">—</span> &middot; <span id="empEmploymentType">—</span> &middot; <span id="empEligibility">—</span></div>
-                                    <div class="small text-muted">Tenure: <span id="empTenure">—</span></div>
-                                    <div class="small text-muted">Team(s): <span id="empTeams">—</span> &middot; Role(s): <span id="empRoles">—</span></div>
-                                    <div class="small text-warning d-none" id="empRosterNote"></div>
+                    <div class="emp-profile-card mb-4">
+                        <div class="emp-profile-accent"></div>
+                        <div class="emp-profile-body">
+                            <div class="d-flex flex-wrap align-items-center gap-3 gap-md-4">
+                                <img id="empAvatar" src="" alt="Employee profile photo" class="emp-avatar"
+                                     onerror="this.onerror=null; this.src='assets/images/img_placeholder.jpg';">
+                                <div class="flex-grow-1 emp-profile-info">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                        <h4 class="emp-name mb-0"><span id="empName">—</span></h4>
+                                        <span class="emp-status-badge emp-status-neutral" id="empStatusBadge">—</span>
+                                        <span class="emp-code-chip d-none" id="empCodeChip"></span>
+                                    </div>
+                                    <div class="emp-meta-line">
+                                        <span class="emp-meta-item"><i class="fa-solid fa-briefcase"></i><span id="empPosition">—</span></span>
+                                        <span class="emp-meta-sep">&middot;</span>
+                                        <span class="emp-meta-item"><i class="fa-solid fa-id-badge"></i><span id="empEmploymentType">—</span></span>
+                                        <span class="emp-meta-sep">&middot;</span>
+                                        <span class="emp-meta-item"><i class="fa-solid fa-award"></i><span id="empEligibility">—</span></span>
+                                        <span class="emp-meta-sep">&middot;</span>
+                                        <span class="emp-meta-item"><i class="fa-regular fa-clock"></i>Tenure: <span id="empTenure">—</span></span>
+                                    </div>
+                                    <div class="emp-assignment-row">
+                                        <div class="emp-assignment-item">
+                                            <span class="emp-assignment-label">Team</span>
+                                            <span id="empTeams" class="emp-pill-group">—</span>
+                                        </div>
+                                        <div class="emp-assignment-item">
+                                            <span class="emp-assignment-label">SITREP Roles</span>
+                                            <span id="empRoles" class="emp-pill-group">—</span>
+                                        </div>
+                                    </div>
+                                    <div class="emp-roster-note d-none" id="empRosterNote"></div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="row g-2 g-md-3 mb-3">
-                        <div class="col-6 col-md-3">
-                            <div class="card stat-card border-primary">
-                                <div class="card-body text-center py-3">
-                                    <div class="fw-bold fs-4 text-primary" id="empStatTotal">0</div>
-                                    <div class="small text-muted">SITREPs Involved</div>
-                                </div>
-                            </div>
+                    <div class="emp-section-label"><i class="fa-solid fa-chart-simple"></i> SITREP Activity</div>
+                    <div class="emp-stat-grid emp-stat-grid-6 mb-4">
+                        <div class="emp-stat-card tint-blue">
+                            <div class="emp-stat-icon"><i class="fa-solid fa-clipboard-list"></i></div>
+                            <div class="emp-stat-value" id="empStatTotal">0</div>
+                            <div class="emp-stat-label">SITREPs Involved</div>
                         </div>
-                        <div class="col-6 col-md-3">
-                            <div class="card stat-card border-success">
-                                <div class="card-body text-center py-3">
-                                    <div class="fw-bold fs-4 text-success" id="empStatSic">0</div>
-                                    <div class="small text-muted">Shifts as SIC</div>
-                                </div>
-                            </div>
+                        <div class="emp-stat-card tint-emerald">
+                            <div class="emp-stat-icon"><i class="fa-solid fa-user-shield"></i></div>
+                            <div class="emp-stat-value" id="empStatSic">0</div>
+                            <div class="emp-stat-label">Shifts as SIC</div>
                         </div>
-                        <div class="col-6 col-md-3">
-                            <div class="card stat-card border-info">
-                                <div class="card-body text-center py-3">
-                                    <div class="fw-bold fs-4 text-info" id="empStatOperator">0</div>
-                                    <div class="small text-muted">Dispatch Operator</div>
-                                </div>
-                            </div>
+                        <div class="emp-stat-card tint-cyan">
+                            <div class="emp-stat-icon"><i class="fa-solid fa-headset"></i></div>
+                            <div class="emp-stat-value" id="empStatOperator">0</div>
+                            <div class="emp-stat-label">Dispatch Operator</div>
                         </div>
-                        <div class="col-6 col-md-3">
-                            <div class="card stat-card border-secondary">
-                                <div class="card-body text-center py-3">
-                                    <div class="fw-bold fs-4" id="empStatPcr">0</div>
-                                    <div class="small text-muted">PCRs Written</div>
-                                </div>
-                            </div>
+                        <div class="emp-stat-card tint-violet">
+                            <div class="emp-stat-icon"><i class="fa-solid fa-file-medical"></i></div>
+                            <div class="emp-stat-value" id="empStatPcr">0</div>
+                            <div class="emp-stat-label">PCRs Written</div>
                         </div>
-                        <div class="col-6 col-md-3">
-                            <div class="card stat-card border-warning">
-                                <div class="card-body text-center py-3">
-                                    <div class="fw-bold fs-4 text-warning" id="empStatMonth">0</div>
-                                    <div class="small text-muted">This Month</div>
-                                </div>
-                            </div>
+                        <div class="emp-stat-card tint-amber">
+                            <div class="emp-stat-icon"><i class="fa-solid fa-calendar-day"></i></div>
+                            <div class="emp-stat-value" id="empStatMonth">0</div>
+                            <div class="emp-stat-label">This Month</div>
                         </div>
-                        <div class="col-6 col-md-3">
-                            <div class="card stat-card border-danger">
-                                <div class="card-body text-center py-3">
-                                    <div class="fw-bold fs-4 text-danger" id="empStatFatal">0</div>
-                                    <div class="small text-muted">Fatal Cases</div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-6 col-md-3">
-                            <div class="card stat-card border-dark">
-                                <div class="card-body text-center py-3">
-                                    <div class="fw-bold fs-4" id="empTimeDa">—</div>
-                                    <div class="small text-muted">Avg Dispatch&rarr;Arrival</div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-6 col-md-3">
-                            <div class="card stat-card border-dark">
-                                <div class="card-body text-center py-3">
-                                    <div class="fw-bold fs-4" id="empTimeSh">—</div>
-                                    <div class="small text-muted">Avg Scene&rarr;Hospital</div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-6 col-md-3">
-                            <div class="card stat-card border-dark">
-                                <div class="card-body text-center py-3">
-                                    <div class="fw-bold fs-4" id="empLeaveTile">…</div>
-                                    <div class="small text-muted">Approved Leave</div>
-                                </div>
+                        <div class="emp-stat-card tint-rose">
+                            <div class="emp-stat-icon"><i class="fa-solid fa-heart-crack"></i></div>
+                            <div class="emp-stat-value" id="empStatFatal">0</div>
+                            <div class="emp-stat-label">Fatal Cases</div>
                         </div>
                     </div>
-                    </div>
-                </div>
 
-                <div class="row g-2 mb-3">
-                        <div class="col-md-6 col-xl-4">
-                            <div class="card shadow-sm h-100">
-                                <div class="card-body py-2">
-                                    <h6 class="card-title text-uppercase text-muted small mb-1">Monthly Trend</h6>
-                                    <div style="position:relative;height:180px;"><canvas id="empMonthlyChart"></canvas></div>
+                    <div class="emp-section-label"><i class="fa-solid fa-stopwatch"></i> Response Times &amp; Leave</div>
+                    <div class="emp-stat-grid emp-stat-grid-3 mb-4">
+                        <div class="emp-stat-card emp-stat-wide tint-slate">
+                            <div class="emp-stat-icon"><i class="fa-solid fa-truck-medical"></i></div>
+                            <div class="emp-stat-value" id="empTimeDa">—</div>
+                            <div class="emp-stat-label">Avg Dispatch &rarr; Arrival</div>
+                        </div>
+                        <div class="emp-stat-card emp-stat-wide tint-slate">
+                            <div class="emp-stat-icon"><i class="fa-solid fa-house-medical"></i></div>
+                            <div class="emp-stat-value" id="empTimeSh">—</div>
+                            <div class="emp-stat-label">Avg Scene &rarr; Hospital</div>
+                        </div>
+                        <div class="emp-stat-card emp-stat-wide tint-emerald">
+                            <div class="emp-stat-icon"><i class="fa-solid fa-calendar-check"></i></div>
+                            <div class="emp-stat-value emp-stat-value-text" id="empLeaveTile">…</div>
+                            <div class="emp-stat-label">Approved Leave</div>
+                        </div>
+                    </div>
+
+                    <div class="emp-section-label"><i class="fa-solid fa-chart-pie"></i> Activity Breakdown</div>
+                    <div class="row g-3 mb-2">
+                        <div class="col-md-6 col-xl-4 d-flex">
+                            <div class="emp-chart-card flex-fill">
+                                <div class="emp-chart-head">
+                                    <span class="emp-chart-title">Monthly Trend</span>
+                                    <span class="emp-chart-sub">SITREPs by month</span>
                                 </div>
+                                <div class="emp-chart-wrap"><canvas id="empMonthlyChart"></canvas></div>
                             </div>
                         </div>
-                        <div class="col-md-6 col-xl-4">
-                            <div class="card shadow-sm h-100">
-                                <div class="card-body py-2">
-                                    <h6 class="card-title text-uppercase text-muted small mb-1">Involvement by Role</h6>
-                                    <div style="position:relative;height:180px;"><canvas id="empRoleChart"></canvas></div>
+                        <div class="col-md-6 col-xl-4 d-flex">
+                            <div class="emp-chart-card flex-fill">
+                                <div class="emp-chart-head">
+                                    <span class="emp-chart-title">Involvement by Role</span>
+                                    <span class="emp-chart-sub">Calls per SITREP role</span>
                                 </div>
+                                <div class="emp-chart-wrap"><canvas id="empRoleChart"></canvas></div>
                             </div>
                         </div>
-                        <div class="col-md-6 col-xl-4">
-                            <div class="card shadow-sm h-100">
-                                <div class="card-body py-2">
-                                    <h6 class="card-title text-uppercase text-muted small mb-1">Team Breakdown</h6>
-                                    <div style="position:relative;height:180px;"><canvas id="empTeamChart"></canvas></div>
+                        <div class="col-md-6 col-xl-4 d-flex">
+                            <div class="emp-chart-card flex-fill">
+                                <div class="emp-chart-head">
+                                    <span class="emp-chart-title">Team Breakdown</span>
+                                    <span class="emp-chart-sub">Assigned teams on matched calls</span>
                                 </div>
+                                <div class="emp-chart-wrap"><canvas id="empTeamChart"></canvas></div>
                             </div>
                         </div>
                     </div>
@@ -789,6 +806,8 @@
             </div>
 
         </main>
+
+    </div>
 
     <!-- Change Status Modal -->
     <div class="modal fade" id="statusModal" tabindex="-1" aria-hidden="true">
@@ -831,36 +850,34 @@
                     <div id="teamAssignPeoplePreview" class="rounded-3 bg-light border p-2 mb-3 d-none" style="max-height: 96px; overflow-y: auto;"></div>
 
                     <label class="form-label fw-semibold small text-uppercase text-secondary mb-2">Assign to Team</label>
-                    <div class="row g-2 mb-3">
-                        <div class="col-6 col-sm-3">
-                            <input type="radio" class="btn-check" name="teamAssignChoice" id="taTeamAlpha" value="Alpha" autocomplete="off">
-                            <label class="team-choice-card team-c-alpha" for="taTeamAlpha">
-                                <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Alpha</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
-                                <span class="tcc-meta" data-team-count="Alpha">—</span>
-                            </label>
-                        </div>
-                        <div class="col-6 col-sm-3">
-                            <input type="radio" class="btn-check" name="teamAssignChoice" id="taTeamBravo" value="Bravo" autocomplete="off">
-                            <label class="team-choice-card team-c-bravo" for="taTeamBravo">
-                                <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Bravo</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
-                                <span class="tcc-meta" data-team-count="Bravo">—</span>
-                            </label>
-                        </div>
-                        <div class="col-6 col-sm-3">
-                            <input type="radio" class="btn-check" name="teamAssignChoice" id="taTeamCharlie" value="Charlie" autocomplete="off">
-                            <label class="team-choice-card team-c-charlie" for="taTeamCharlie">
-                                <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Charlie</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
-                                <span class="tcc-meta" data-team-count="Charlie">—</span>
-                            </label>
-                        </div>
-                        <div class="col-6 col-sm-3">
-                            <input type="radio" class="btn-check" name="teamAssignChoice" id="taTeamUnassigned" value="" autocomplete="off">
-                            <label class="team-choice-card team-c-unassigned" for="taTeamUnassigned">
-                                <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Unassigned</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
-                                <span class="tcc-meta" data-team-count="Unassigned">—</span>
-                            </label>
-                        </div>
+                    <div class="team-choice-grid mb-2">
+                        <input type="radio" class="btn-check" name="teamAssignChoice" id="taTeamAlpha" value="Alpha" autocomplete="off">
+                        <label class="team-choice-card team-c-alpha" for="taTeamAlpha">
+                            <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Alpha</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                            <span class="tcc-meta" data-team-count="Alpha">—</span>
+                        </label>
+                        <input type="radio" class="btn-check" name="teamAssignChoice" id="taTeamBravo" value="Bravo" autocomplete="off">
+                        <label class="team-choice-card team-c-bravo" for="taTeamBravo">
+                            <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Bravo</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                            <span class="tcc-meta" data-team-count="Bravo">—</span>
+                        </label>
+                        <input type="radio" class="btn-check" name="teamAssignChoice" id="taTeamCharlie" value="Charlie" autocomplete="off">
+                        <label class="team-choice-card team-c-charlie" for="taTeamCharlie">
+                            <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Charlie</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                            <span class="tcc-meta" data-team-count="Charlie">—</span>
+                        </label>
+                        <input type="radio" class="btn-check" name="teamAssignChoice" id="taTeamAllTeams" value="All" autocomplete="off">
+                        <label class="team-choice-card team-c-allteams" for="taTeamAllTeams">
+                            <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">All Teams</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                            <span class="tcc-meta" data-team-count="All">—</span>
+                        </label>
+                        <input type="radio" class="btn-check" name="teamAssignChoice" id="taTeamUnassigned" value="" autocomplete="off">
+                        <label class="team-choice-card team-c-unassigned" for="taTeamUnassigned">
+                            <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Unassigned</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                            <span class="tcc-meta" data-team-count="Unassigned">—</span>
+                        </label>
                     </div>
+                    <div class="form-text mb-3"><i class="fa-solid fa-circle-info me-1"></i><strong>All Teams</strong> shows them in Alpha, Bravo &amp; Charlie dropdowns on SITREP (based on roles below). <strong>Unassigned</strong> only shows when no team is ticked.</div>
 
                     <div class="border rounded-3 p-3 bg-light">
                         <label class="form-label fw-semibold small text-uppercase text-secondary mb-2">SITREP Dropdown Roles</label>
@@ -1039,36 +1056,34 @@
                                     <h6 class="fw-bold mb-0 text-primary" style="font-size:.85rem;">SITREP Team &amp; Roles</h6>
                                     <span class="form-text m-0">Drives SITREP form dropdowns, dashboards, and Crew Portal Team Summary</span>
                                 </div>
-                                <div class="row g-2 mb-3">
-                                    <div class="col-6 col-sm-3">
-                                        <input type="radio" class="btn-check" name="empTeamChoice" id="empTeamCardAlpha" value="Alpha" autocomplete="off">
-                                        <label class="team-choice-card team-c-alpha" for="empTeamCardAlpha">
-                                            <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Alpha</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
-                                            <span class="tcc-meta" data-team-count="Alpha">—</span>
-                                        </label>
-                                    </div>
-                                    <div class="col-6 col-sm-3">
-                                        <input type="radio" class="btn-check" name="empTeamChoice" id="empTeamCardBravo" value="Bravo" autocomplete="off">
-                                        <label class="team-choice-card team-c-bravo" for="empTeamCardBravo">
-                                            <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Bravo</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
-                                            <span class="tcc-meta" data-team-count="Bravo">—</span>
-                                        </label>
-                                    </div>
-                                    <div class="col-6 col-sm-3">
-                                        <input type="radio" class="btn-check" name="empTeamChoice" id="empTeamCardCharlie" value="Charlie" autocomplete="off">
-                                        <label class="team-choice-card team-c-charlie" for="empTeamCardCharlie">
-                                            <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Charlie</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
-                                            <span class="tcc-meta" data-team-count="Charlie">—</span>
-                                        </label>
-                                    </div>
-                                    <div class="col-6 col-sm-3">
-                                        <input type="radio" class="btn-check" name="empTeamChoice" id="empTeamCardUnassigned" value="" autocomplete="off" checked>
-                                        <label class="team-choice-card team-c-unassigned" for="empTeamCardUnassigned">
-                                            <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Unassigned</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
-                                            <span class="tcc-meta" data-team-count="Unassigned">—</span>
-                                        </label>
-                                    </div>
+                                <div class="team-choice-grid mb-2">
+                                    <input type="radio" class="btn-check" name="empTeamChoice" id="empTeamCardAlpha" value="Alpha" autocomplete="off">
+                                    <label class="team-choice-card team-c-alpha" for="empTeamCardAlpha">
+                                        <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Alpha</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                                        <span class="tcc-meta" data-team-count="Alpha">—</span>
+                                    </label>
+                                    <input type="radio" class="btn-check" name="empTeamChoice" id="empTeamCardBravo" value="Bravo" autocomplete="off">
+                                    <label class="team-choice-card team-c-bravo" for="empTeamCardBravo">
+                                        <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Bravo</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                                        <span class="tcc-meta" data-team-count="Bravo">—</span>
+                                    </label>
+                                    <input type="radio" class="btn-check" name="empTeamChoice" id="empTeamCardCharlie" value="Charlie" autocomplete="off">
+                                    <label class="team-choice-card team-c-charlie" for="empTeamCardCharlie">
+                                        <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Charlie</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                                        <span class="tcc-meta" data-team-count="Charlie">—</span>
+                                    </label>
+                                    <input type="radio" class="btn-check" name="empTeamChoice" id="empTeamCardAllTeams" value="All" autocomplete="off">
+                                    <label class="team-choice-card team-c-allteams" for="empTeamCardAllTeams">
+                                        <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">All Teams</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                                        <span class="tcc-meta" data-team-count="All">—</span>
+                                    </label>
+                                    <input type="radio" class="btn-check" name="empTeamChoice" id="empTeamCardUnassigned" value="" autocomplete="off" checked>
+                                    <label class="team-choice-card team-c-unassigned" for="empTeamCardUnassigned">
+                                        <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Unassigned</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                                        <span class="tcc-meta" data-team-count="Unassigned">—</span>
+                                    </label>
                                 </div>
+                                <div class="form-text mb-3"><strong>All Teams</strong> = appears in Alpha, Bravo &amp; Charlie SITREP dropdowns (per roles ticked below). <strong>Unassigned</strong> = only appears when no team is ticked.</div>
                                 <label class="form-label small fw-semibold mb-2">SITREP Dropdown Roles</label>
                                 <div class="d-flex flex-wrap gap-2">
                                     <input class="btn-check" type="checkbox" name="empSitrepRole" id="empSitrepRoleSic" value="sic" autocomplete="off" onchange="markSitrepRolesTouched()">
@@ -1217,10 +1232,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="js/supabase-client.js"></script>
-    <script src="js/admin.js"></script>
+    <script src="js/admin.js?v=20261229-3"></script>
     <script src="js/sitrep-dashboard.js"></script>
     <script src="js/sitrep-roster.js"></script>
     <script src="js/team-dashboard.js"></script>
-    <script src="js/employee-dashboard.js"></script>
+    <script src="js/employee-dashboard.js?v=20261229-3"></script>
 </body>
 </html>

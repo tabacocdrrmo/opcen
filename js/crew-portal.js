@@ -985,7 +985,11 @@ function modeTeamOfEmployeeRecords() {
 // then the hardcoded SITREP roster (unique team when possible), then the team
 // they respond with most across their own records. "" when undetermined.
 function detectEmployeeTeam() {
-    if (profileData && profileData.team) return String(profileData.team);
+    // "All" (All Teams floaters) is not a single SITREP team — fall back to their
+    // static roster team or the team they respond with most so the Team Summary
+    // form still pre-fills a real team.
+    const assigned = profileData && profileData.team ? String(profileData.team) : "";
+    if (assigned && assigned !== "All") return assigned;
     const name = profileData
         ? [profileData.first_name, profileData.middle_name, profileData.last_name].filter(Boolean).join(" ").trim()
         : "";

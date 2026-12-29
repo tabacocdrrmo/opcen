@@ -195,7 +195,10 @@ Deno.serve(async (req) => {
         })
       );
       const assignedTeam = String((emp && emp.team) || "").trim();
-      if (team !== assignedTeam && !callerTeams.has(team)) {
+      const allowedByAssignment = assignedTeam === "All"
+        ? ["Alpha", "Bravo", "Charlie"].includes(team)
+        : team === assignedTeam;
+      if (!allowedByAssignment && !callerTeams.has(team)) {
         return json({ error: "Not authorized" }, 403);
       }
 

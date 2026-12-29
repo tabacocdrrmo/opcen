@@ -118,11 +118,16 @@ Deno.serve(async (req) => {
         if (!name) return;
         const roles = Array.isArray(e.sitrep_roles) ? e.sitrep_roles : [];
         const empTeam = String(e.team || "");
+        const isAllTeams = empTeam === "All";
         roles.forEach((r) => {
           const bucket = DB_TO_ROSTER_ROLE[String(r)];
           if (!bucket || ROSTER_ROLE_KEYS.indexOf(bucket) === -1) return;
           all[bucket].push(name);
-          if (TEAM_NAMES.indexOf(empTeam) !== -1) teams[empTeam][bucket].push(name);
+          if (isAllTeams) {
+            TEAM_NAMES.forEach((t) => teams[t][bucket].push(name));
+          } else if (TEAM_NAMES.indexOf(empTeam) !== -1) {
+            teams[empTeam][bucket].push(name);
+          }
         });
       });
 

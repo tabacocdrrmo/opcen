@@ -28,11 +28,16 @@ function teamColorClass(team) {
     return team === "Alpha" ? "team-c-alpha"
         : team === "Bravo" ? "team-c-bravo"
         : team === "Charlie" ? "team-c-charlie"
+        : team === "All" ? "team-c-allteams"
         : "team-c-unassigned";
 }
 
+function teamDisplayLabel(team) {
+    return team === "All" ? "All Teams" : (team || "Unassigned");
+}
+
 function teamBadgeHtml(team, empId) {
-    const label = team || "Unassigned";
+    const label = teamDisplayLabel(team);
     return `<button type="button" class="team-pill ${teamColorClass(team)}" onclick="openSingleTeamModal(${empId})" title="Change team &amp; SITREP roles"><span class="team-dot"></span>${escapeHtml(label)}<i class="fa-solid fa-pen team-edit-icon"></i></button>`;
 }
 
@@ -267,7 +272,7 @@ function syncSelectAllCheckbox() {
 
 function renderTeamFilterPills() {
     const wrap = document.getElementById("teamFilterPills");
-    const counts = { all: employees.length, Alpha: 0, Bravo: 0, Charlie: 0, Unassigned: 0 };
+    const counts = { all: employees.length, Alpha: 0, Bravo: 0, Charlie: 0, All: 0, Unassigned: 0 };
     employees.forEach(e => {
         const t = e.team || "Unassigned";
         if (Object.prototype.hasOwnProperty.call(counts, t) && t !== "all") counts[t]++;
@@ -279,6 +284,7 @@ function renderTeamFilterPills() {
             { key: "Alpha", label: "Alpha", cls: "team-c-alpha", count: counts.Alpha },
             { key: "Bravo", label: "Bravo", cls: "team-c-bravo", count: counts.Bravo },
             { key: "Charlie", label: "Charlie", cls: "team-c-charlie", count: counts.Charlie },
+            { key: "All", label: "All Teams", cls: "team-c-allteams", count: counts.All },
             { key: "Unassigned", label: "Unassigned", cls: "team-c-unassigned", count: counts.Unassigned }
         ];
         wrap.innerHTML = defs.map(d =>
@@ -340,7 +346,7 @@ function syncTeamAssignRoleState() {
             ? (keepRoles
                 ? "Only teams will change. Each person's existing SITREP roles stay untouched."
                 : "Replaces every selected employee's SITREP roles with the pills ticked above (tick none to clear all roles).")
-            : "Controls which SITREP dropdowns they appear in for their team (PCR By follows Responders).";
+            : "Controls which SITREP dropdowns they appear in for their team (PCR By follows Responders). All Teams = all 3 teams.";
     }
 }
 
@@ -392,7 +398,7 @@ function openBulkTeamModal() {
         `Assign Team — ${selected.length} employee${selected.length === 1 ? "" : "s"}`;
     const teamsInSelection = [...new Set(selected.map(e => e.team || ""))];
     document.getElementById("teamAssignSubtitle").textContent = teamsInSelection.length === 1
-        ? `All currently ${teamsInSelection[0] || "Unassigned"} — choose a team below.`
+        ? `All currently ${teamDisplayLabel(teamsInSelection[0])} — choose a team below.`
         : "Selected employees are on mixed teams — choose one team to apply to everyone.";
 
     const preview = document.getElementById("teamAssignPeoplePreview");
@@ -421,7 +427,7 @@ async function saveTeamAssignment() {
     if (!teamRadio) return alert("Please choose a team.");
 
     const team = teamRadio.value || null;
-    const label = team || "Unassigned";
+    const label = teamDisplayLabel(team);
     const ids = [...teamAssignTargetIds];
     if (!ids.length) return;
 
@@ -1072,7 +1078,7 @@ async function exportEmployees() {
                     contact_number: e.contact_number || "",
                     email: e.email || "",
                     position: e.position || "",
-                    team: e.team || "Unassigned",
+                    team: teamDisplayLabel(e.team),
                     sitrep_roles: sitrepRoleLabels(e.sitrep_roles).join("; "),
                     employment_type: e.employment_type || "",
                     status: e.status || "Active",
@@ -1165,7 +1171,7 @@ async function openViewModal(empId) {
                 <div class="col-sm-4"><strong>Employee ID:</strong> ${val(emp.employee_id)}</div>
                 <div class="col-sm-4"><strong>Position:</strong> ${val(emp.position)}</div>
                 <div class="col-sm-4"><strong>Employment Type:</strong> ${val(emp.employment_type)}</div>
-                <div class="col-sm-4"><strong>Team Assignment:</strong> ${val(emp.team || "Unassigned")}</div>
+                <div class="col-sm-4"><strong>Team Assignment:</strong> ${val(teamDisplayLabel(emp.team))}</div>
                 <div class="col-sm-4"><strong>SITREP Roles:</strong> ${val(sitrepRoleLabels(emp.sitrep_roles).join(", ") || "—")}</div>
                 <div class="col-sm-4"><strong>Status:</strong> ${val(emp.status)}</div>
                 <div class="col-sm-4"><strong>Eligibility:</strong> ${val(emp.eligibility)}</div>
@@ -1224,14 +1230,33 @@ function escapeHtml(str) {
     return div.innerHTML;
 }
 
+const ADMIN_PAGE_TITLES = {
+    employees: "Employee Management",
+    "sitrep-insights": "SITREP Insights",
+    "team-dashboard": "Team Dashboard",
+    "employee-dashboard": "Employee Dashboard",
+    leave: "Leave Requests",
+    accounts: "Accounts",
+    settings: "Settings"
+};
+
 function switchPage(page) {
     document.querySelectorAll(".page-section").forEach(el => el.classList.add("d-none"));
     const target = document.getElementById("page-" + page);
     if (target) target.classList.remove("d-none");
 
-    document.querySelectorAll(".sidebar .nav-link").forEach(el => el.classList.remove("active"));
+    document.querySelectorAll(".sidebar .nav-link").forEach(el => {
+        el.classList.remove("active");
+        el.removeAttribute("aria-current");
+    });
     const link = document.querySelector(`.sidebar .nav-link[data-page="${page}"]`);
-    if (link) link.classList.add("active");
+    if (link) {
+        link.classList.add("active");
+        link.setAttribute("aria-current", "page");
+    }
+
+    const titleEl = document.getElementById("topbarPageTitle");
+    if (titleEl) titleEl.textContent = ADMIN_PAGE_TITLES[page] || "Admin";
 
     if (page === "leave") loadLeaveRequests();
     if (page === "sitrep-insights") loadSitrepDashboard();
@@ -1239,19 +1264,42 @@ function switchPage(page) {
     if (page === "employee-dashboard") loadEmployeeDashboard();
 
     if (window.innerWidth < 768) toggleSidebar(false);
+    window.scrollTo(0, 0);
 }
 
 function toggleSidebar(force) {
     const sidebar = document.getElementById("sidebar");
     const backdrop = document.getElementById("sidebarBackdrop");
+    const toggleBtn = document.getElementById("sidebarToggleBtn");
     if (window.innerWidth >= 768) {
         const collapsed = force !== undefined ? !!force : !sidebar.classList.contains("collapsed");
         sidebar.classList.toggle("collapsed", collapsed);
+        sidebar.classList.remove("show");
+        if (backdrop) backdrop.classList.remove("show");
+        document.body.classList.remove("sidebar-open");
+        if (toggleBtn) toggleBtn.setAttribute("aria-expanded", String(!collapsed));
         return;
     }
     const isShowing = sidebar.classList.toggle("show", force ?? undefined);
-    backdrop.classList.toggle("show", force ?? undefined);
+    if (backdrop) backdrop.classList.toggle("show", isShowing);
+    document.body.classList.toggle("sidebar-open", isShowing);
+    if (toggleBtn) toggleBtn.setAttribute("aria-expanded", String(isShowing));
 }
+
+window.addEventListener("resize", function () {
+    if (window.innerWidth >= 768) {
+        document.body.classList.remove("sidebar-open");
+        const backdrop = document.getElementById("sidebarBackdrop");
+        if (backdrop) backdrop.classList.remove("show");
+    }
+});
+
+document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && window.innerWidth < 768) {
+        const sidebar = document.getElementById("sidebar");
+        if (sidebar && sidebar.classList.contains("show")) toggleSidebar(false);
+    }
+});
 
 let leaveRequests = [];
 let filteredLeaveRequests = [];

@@ -62,12 +62,29 @@ async function loadEmployeeDashboard(force) {
         renderEmployeeDashboard();
     } catch (err) {
         console.error("Failed to load employee dashboard:", err);
+        const content = document.getElementById("empDashboardContent");
+        if (content) content.classList.add("d-none");
         const empty = document.getElementById("empDashboardEmpty");
         if (empty) {
             empty.classList.remove("d-none");
-            empty.innerHTML = '<div class="text-danger py-4">Failed to load: ' + esc(err.message || err) + '</div>';
+            empty.innerHTML = empEmptyStateHtml(true, "Failed to load: " + (err.message || err));
         }
     }
+}
+
+function empEmptyStateHtml(isError, message) {
+    if (isError) {
+        return '<div class="emp-empty-card">' +
+            '<div class="emp-empty-icon" style="background:#fef2f2;color:#dc2626;"><i class="fa-solid fa-triangle-exclamation"></i></div>' +
+            '<h5 class="emp-empty-title">Couldn\'t load employee data</h5>' +
+            '<p class="emp-error-text mb-0">' + esc(message || "Please try refreshing.") + '</p>' +
+            '</div>';
+    }
+    return '<div class="emp-empty-card">' +
+        '<div class="emp-empty-icon"><i class="fa-regular fa-user"></i></div>' +
+        '<h5 class="emp-empty-title">Select an employee</h5>' +
+        '<p class="emp-empty-text mb-0">Choose a team member above to see their SITREP activity, role involvement, response times, and approved leave.</p>' +
+        '</div>';
 }
 
 function empDisplayName(e) {
@@ -132,7 +149,7 @@ function renderEmployeeDashboard() {
     if (!emp) {
         content.classList.add("d-none");
         empty.classList.remove("d-none");
-        empty.innerHTML = '<div class="text-muted text-center py-5"><i class="fa-solid fa-user fa-2x mb-2" style="opacity:.3;"></i><p class="mb-0">Select an employee to see their SITREP activity and HR summary.</p></div>';
+        empty.innerHTML = empEmptyStateHtml(false);
         return;
     }
     empty.classList.add("d-none");
@@ -155,28 +172,66 @@ function renderEmployeeDashboard() {
     loadEmpLeave(emp);
 }
 
+function empAvatarFallback(emp) {
+    const parts = [String((emp && emp.first_name) || "").trim(), String((emp && emp.last_name) || "").trim()].filter(Boolean);
+    const initials = (parts.length ? parts.map(p => p[0]).join("") : (String((emp && emp.employee_id) || "?")[0])).slice(0, 2).toUpperCase();
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88">' +
+        '<rect width="88" height="88" rx="44" fill="#eaf2ff"/>' +
+        '<text x="44" y="53" font-family="Inter, Segoe UI, sans-serif" font-size="30" font-weight="700" text-anchor="middle" fill="#2563eb">' + esc(initials) + '</text></svg>';
+    return "data:image/svg+xml," + encodeURIComponent(svg);
+}
+
+function empTeamChipHtml(teamName) {
+    const name = String(teamName || "").trim();
+    const key = name.toLowerCase();
+    const cls = key === "alpha" ? "team-c-alpha"
+        : key === "bravo" ? "team-c-bravo"
+        : key === "charlie" ? "team-c-charlie"
+        : key === "all" ? "team-c-allteams"
+        : "team-c-unassigned";
+    const label = key === "all" ? "All Teams" : (name || "Unassigned");
+    return '<span class="emp-chip-team ' + cls + '"><span class="emp-chip-dot"></span>' + esc(label) + '</span>';
+}
+
+function renderEmpChipGroup(el, items, chipFn) {
+    if (!el) return;
+    if (!items || !items.length) {
+        el.innerHTML = '<span class="emp-dash-muted">—</span>';
+        return;
+    }
+    el.innerHTML = items.map(chipFn).join('<span class="emp-pill-sep">, </span>');
+}
+
 function renderEmpHeader(emp, entry) {
-    setText("empName", esc(empDisplayName(emp)));
-    setText("empPosition", esc(emp.position || "—"));
-    setText("empEmploymentType", esc(emp.employment_type || "—"));
-    setText("empEligibility", esc(emp.eligibility || "—"));
+    setText("empName", empDisplayName(emp));
+    setText("empPosition", emp.position || "—");
+    setText("empEmploymentType", emp.employment_type || "—");
+    setText("empEligibility", emp.eligibility || "—");
     setText("empTenure", tenureText(emp.date_of_joining));
 
     const statusEl = document.getElementById("empStatusBadge");
     if (statusEl) {
-        const cls = emp.status === "Active" ? "bg-success"
-            : emp.status === "On Leave" ? "bg-info text-dark"
-            : emp.status === "Reassigned" ? "bg-primary"
-            : emp.status === "Resigned" ? "bg-warning text-dark"
-            : "bg-danger";
-        statusEl.className = "badge " + cls;
+        const statusClasses = {
+            "Active": "emp-status-active",
+            "On Leave": "emp-status-leave",
+            "Reassigned": "emp-status-reassigned",
+            "Resigned": "emp-status-resigned",
+            "Terminated": "emp-status-terminated"
+        };
+        statusEl.className = "emp-status-badge " + (statusClasses[emp.status] || "emp-status-neutral");
         statusEl.innerText = emp.status || "—";
+    }
+
+    const codeEl = document.getElementById("empCodeChip");
+    if (codeEl) {
+        const code = String(emp.employee_id || "").trim();
+        codeEl.innerText = code;
+        codeEl.classList.toggle("d-none", !code);
     }
 
     const avatar = document.getElementById("empAvatar");
     if (avatar) {
-        if (emp.profile_picture) avatar.src = emp.profile_picture;
-        else avatar.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#e9ecef"/><text x="40" y="48" font-size="28" text-anchor="middle" fill="#6c757d">' + "?</text></svg>");
+        avatar.src = emp.profile_picture ? emp.profile_picture : empAvatarFallback(emp);
     }
 
     const dbTeam = String(emp.team || "").trim();
@@ -186,18 +241,22 @@ function renderEmpHeader(emp, entry) {
         .filter(r => dbRoles.includes(r))
         .map(r => dbRoleLabels[r]);
     const note = document.getElementById("empRosterNote");
+    const teamsEl = document.getElementById("empTeams");
+    const rolesEl = document.getElementById("empRoles");
 
     if (dbTeam || roleText.length) {
-        setText("empTeams", dbTeam || "Unassigned");
-        setText("empRoles", roleText.length ? roleText.join(", ") : "—");
+        renderEmpChipGroup(teamsEl, [dbTeam || "Unassigned"], empTeamChipHtml);
+        renderEmpChipGroup(rolesEl, roleText, label => '<span class="emp-chip-role">' + esc(label) + '</span>');
         if (note) note.classList.add("d-none");
     } else if (entry) {
-        setText("empTeams", entry.teams.size ? [...entry.teams].sort().join(", ") : "—");
-        setText("empRoles", entry.roles.size ? [...entry.roles].join(", ") : "—");
+        const fallbackTeams = entry.teams.size ? [...entry.teams].sort() : [];
+        const fallbackRoles = entry.roles.size ? [...entry.roles] : [];
+        renderEmpChipGroup(teamsEl, fallbackTeams, empTeamChipHtml);
+        renderEmpChipGroup(rolesEl, fallbackRoles, label => '<span class="emp-chip-role">' + esc(label) + '</span>');
         if (note) note.classList.add("d-none");
     } else {
-        setText("empTeams", "—");
-        setText("empRoles", "—");
+        renderEmpChipGroup(teamsEl, [], empTeamChipHtml);
+        renderEmpChipGroup(rolesEl, [], label => label);
         if (note) {
             note.classList.remove("d-none");
             note.innerText = "Not in the active response roster — no SITREP activity is linked to this employee.";
@@ -237,6 +296,24 @@ function renderEmpStats(matched, emp, n) {
     setText("empStatFatal", fatal);
 }
 
+function empChartOpts(indexAxis) {
+    const opts = baseOpts();
+    opts.scales.x.ticks = { ...(opts.scales.x.ticks || {}), color: "#64748b", font: { size: 10, family: "Inter, sans-serif" } };
+    opts.scales.y.ticks = { ...(opts.scales.y.ticks || {}), color: "#64748b", font: { size: 10, family: "Inter, sans-serif" }, precision: 0 };
+    opts.scales.x.grid = { color: "rgba(15, 23, 42, .06)" };
+    opts.scales.y.grid = { color: "rgba(15, 23, 42, .06)" };
+    if (indexAxis) opts.indexAxis = indexAxis;
+    return opts;
+}
+
+function empTeamChartColor(teamName, i) {
+    const k = String(teamName || "").toLowerCase();
+    if (k === "alpha") return "#dc3545";
+    if (k === "bravo") return "#0d6efd";
+    if (k === "charlie") return "#198754";
+    return CHART_COLORS[i % CHART_COLORS.length];
+}
+
 function renderEmpCharts(rows, n, emp) {
     const map = {};
     rows.forEach(r => {
@@ -254,14 +331,19 @@ function renderEmpCharts(rows, n, emp) {
             datasets: [{
                 label: "SITREPs",
                 data: keys.map(k => map[k]),
-                borderColor: "#198754",
-                backgroundColor: "rgba(25,135,84,0.15)",
+                borderColor: "#2563eb",
+                backgroundColor: "rgba(37, 99, 235, .10)",
                 fill: true,
-                tension: 0.3,
-                pointRadius: 3
+                tension: 0.35,
+                borderWidth: 2,
+                pointRadius: 3,
+                pointBackgroundColor: "#ffffff",
+                pointBorderColor: "#2563eb",
+                pointBorderWidth: 2,
+                pointHoverRadius: 5
             }]
         },
-        options: baseOpts()
+        options: empChartOpts()
     });
 
     let sicCount = 0, opCount = 0, respCount = 0, drvCount = 0, pcrCount = 0;
@@ -274,19 +356,26 @@ function renderEmpCharts(rows, n, emp) {
         pcrCount += empPcrCount(r, emp);
     });
     const roles = [
-        ["SIC", sicCount, "#0d6efd"],
-        ["Operator", opCount, "#20c997"],
-        ["Responder", respCount, "#6f42c1"],
-        ["Driver", drvCount, "#fd7e14"],
-        ["PCR", pcrCount, "#d63384"]
+        ["SIC", sicCount, "#2563eb"],
+        ["Operator", opCount, "#14b8a6"],
+        ["Responder", respCount, "#8b5cf6"],
+        ["Driver", drvCount, "#f59e0b"],
+        ["PCR", pcrCount, "#ec4899"]
     ].filter(x => x[1] > 0);
     buildChart("empRoleChart", {
         type: "bar",
         data: {
             labels: roles.map(r => r[0]),
-            datasets: [{ label: "Calls", data: roles.map(r => r[1]), backgroundColor: roles.map(r => r[2]) }]
+            datasets: [{
+                label: "Calls",
+                data: roles.map(r => r[1]),
+                backgroundColor: roles.map(r => r[2]),
+                borderRadius: 6,
+                borderSkipped: false,
+                maxBarThickness: 24
+            }]
         },
-        options: { ...baseOpts(), indexAxis: "y" }
+        options: empChartOpts("y")
     });
 
     const teamCounts = {};
@@ -296,9 +385,16 @@ function renderEmpCharts(rows, n, emp) {
         type: "bar",
         data: {
             labels: teams.map(e => e[0]),
-            datasets: [{ label: "Calls", data: teams.map(e => e[1]), backgroundColor: teams.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]) }]
+            datasets: [{
+                label: "Calls",
+                data: teams.map(e => e[1]),
+                backgroundColor: teams.map((e, i) => empTeamChartColor(e[0], i)),
+                borderRadius: 6,
+                borderSkipped: false,
+                maxBarThickness: 52
+            }]
         },
-        options: baseOpts()
+        options: empChartOpts()
     });
 }
 
