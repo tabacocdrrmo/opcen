@@ -4,7 +4,7 @@ let targetEmployeeId = null;
 let currentViewEmployee = null;
 let currentViewEmergency = {};
 let currentPage = 1;
-const pageSize = 15;
+const pageSize = 10;
 
 const selectedEmployeeIds = new Set();
 let activeTeamFilter = "";
