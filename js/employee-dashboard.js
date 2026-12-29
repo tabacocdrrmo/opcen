@@ -179,15 +179,25 @@ function renderEmpHeader(emp, entry) {
         else avatar.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#e9ecef"/><text x="40" y="48" font-size="28" text-anchor="middle" fill="#6c757d">' + "?</text></svg>");
     }
 
-    if (entry) {
+    const dbTeam = String(emp.team || "").trim();
+    const dbRoles = Array.isArray(emp.sitrep_roles) ? emp.sitrep_roles : [];
+    const dbRoleLabels = { sic: "SIC", operator: "Operator", driver: "Driver", responder: "Responder" };
+    const roleText = ["sic", "operator", "driver", "responder"]
+        .filter(r => dbRoles.includes(r))
+        .map(r => dbRoleLabels[r]);
+    const note = document.getElementById("empRosterNote");
+
+    if (dbTeam || roleText.length) {
+        setText("empTeams", dbTeam || "Unassigned");
+        setText("empRoles", roleText.length ? roleText.join(", ") : "—");
+        if (note) note.classList.add("d-none");
+    } else if (entry) {
         setText("empTeams", entry.teams.size ? [...entry.teams].sort().join(", ") : "—");
         setText("empRoles", entry.roles.size ? [...entry.roles].join(", ") : "—");
-        const note = document.getElementById("empRosterNote");
         if (note) note.classList.add("d-none");
     } else {
         setText("empTeams", "—");
         setText("empRoles", "—");
-        const note = document.getElementById("empRosterNote");
         if (note) {
             note.classList.remove("d-none");
             note.innerText = "Not in the active response roster — no SITREP activity is linked to this employee.";

@@ -71,8 +71,8 @@
             <div id="page-employees" class="page-section">
                 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
                     <h4 class="mb-0">Employee Management</h4>
-                    <div class="d-flex gap-2">
-                        <div style="min-width: 240px;">
+                    <div class="d-flex flex-wrap gap-2">
+                        <div style="min-width: 210px;">
                             <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Search name, ID, position..." oninput="filterTable()">
                         </div>
                         <button class="btn btn-primary btn-sm" onclick="openAddEmployeeModal()">
@@ -136,31 +136,36 @@
                 </div>
 
                 <div class="card shadow-sm">
+                    <div class="card-header bg-white py-2 px-3 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div id="teamFilterPills" class="team-filter-pills" role="group" aria-label="Filter employees by team"></div>
+                        <span class="small text-muted d-none d-xl-inline"><i class="fa-regular fa-hand-pointer me-1"></i>Click a team badge to change team &amp; roles</span>
+                    </div>
+                    <div id="teamBulkBar" class="team-bulk-bar d-none px-3 py-2 flex-wrap align-items-center gap-2">
+                        <span class="fw-semibold"><i class="fa-solid fa-square-check me-1 text-primary"></i><span id="teamSelectedCount">0 selected</span></span>
+                        <span id="bulkSelectionScope" class="small text-muted bulk-hint"></span>
+                        <button type="button" class="btn btn-link btn-sm py-0 px-1 text-decoration-none" id="clearTeamSelectionBtn" onclick="clearEmployeeSelection()">Clear</button>
+                        <button type="button" class="btn btn-primary btn-sm ms-auto" id="bulkTeamOpenBtn" onclick="openBulkTeamModal()">
+                            <i class="fa-solid fa-people-group me-1"></i>Assign to Team…
+                        </button>
+                    </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
-                            <table class="table table-sm table-hover mb-0 align-middle" id="employeeTable" style="table-layout: fixed;">
-                                <colgroup>
-                                    <col style="width: 160px;">
-                                    <col style="width: 80px;">
-                                    <col style="width: 120px;">
-                                    <col style="width: 110px;">
-                                    <col style="width: 68px;">
-                                    <col style="width: 55px;">
-                                    <col style="width: 130px;">
-                                </colgroup>
+                            <table class="table table-sm table-hover mb-0 align-middle" id="employeeTable">
                                 <thead class="table-dark">
                                     <tr>
+                                        <th class="text-center"><input type="checkbox" id="selectAllEmployees" onchange="toggleSelectAllPage(this.checked)" title="Select all on this page"></th>
                                         <th>Name</th>
                                         <th>Employee ID</th>
+                                        <th>Team</th>
                                         <th class="d-none d-md-table-cell">Position</th>
                                         <th class="d-none d-lg-table-cell">Employment Type</th>
                                         <th>Status</th>
                                         <th class="d-none d-sm-table-cell">Role</th>
-                                        <th class="text-end" style="width: 6%;">Actions</th>
+                                        <th class="text-end">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tableBody">
-                                    <tr><td colspan="7" class="text-center text-muted py-4">Loading employees...</td></tr>
+                                    <tr><td colspan="9" class="text-center text-muted py-4">Loading employees...</td></tr>
                                 </tbody>
                             </table>
                             <div id="pagination" class="py-1"></div>
@@ -811,6 +816,81 @@
         </div>
     </div>
 
+    <!-- Assign Team & SITREP Roles Modal (single employee or bulk selection) -->
+    <div class="modal fade" id="teamAssignModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 640px;">
+            <div class="modal-content">
+                <div class="modal-header pb-2">
+                    <div>
+                        <h5 class="modal-title" id="teamAssignTitle">Assign Team</h5>
+                        <div class="small text-muted" id="teamAssignSubtitle"></div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-2">
+                    <div id="teamAssignPeoplePreview" class="rounded-3 bg-light border p-2 mb-3 d-none" style="max-height: 96px; overflow-y: auto;"></div>
+
+                    <label class="form-label fw-semibold small text-uppercase text-secondary mb-2">Assign to Team</label>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6 col-sm-3">
+                            <input type="radio" class="btn-check" name="teamAssignChoice" id="taTeamAlpha" value="Alpha" autocomplete="off">
+                            <label class="team-choice-card team-c-alpha" for="taTeamAlpha">
+                                <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Alpha</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                                <span class="tcc-meta" data-team-count="Alpha">—</span>
+                            </label>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <input type="radio" class="btn-check" name="teamAssignChoice" id="taTeamBravo" value="Bravo" autocomplete="off">
+                            <label class="team-choice-card team-c-bravo" for="taTeamBravo">
+                                <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Bravo</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                                <span class="tcc-meta" data-team-count="Bravo">—</span>
+                            </label>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <input type="radio" class="btn-check" name="teamAssignChoice" id="taTeamCharlie" value="Charlie" autocomplete="off">
+                            <label class="team-choice-card team-c-charlie" for="taTeamCharlie">
+                                <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Charlie</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                                <span class="tcc-meta" data-team-count="Charlie">—</span>
+                            </label>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <input type="radio" class="btn-check" name="teamAssignChoice" id="taTeamUnassigned" value="" autocomplete="off">
+                            <label class="team-choice-card team-c-unassigned" for="taTeamUnassigned">
+                                <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Unassigned</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                                <span class="tcc-meta" data-team-count="Unassigned">—</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="border rounded-3 p-3 bg-light">
+                        <label class="form-label fw-semibold small text-uppercase text-secondary mb-2">SITREP Dropdown Roles</label>
+                        <div id="bulkKeepRolesWrap" class="form-check mb-2 d-none">
+                            <input class="form-check-input" type="checkbox" id="bulkKeepRolesCheck" checked onchange="syncTeamAssignRoleState()">
+                            <label class="form-check-label small" for="bulkKeepRolesCheck">Keep each person's current SITREP roles</label>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2" id="teamAssignRolePills">
+                            <input class="btn-check" type="checkbox" name="teamAssignRole" id="taRoleSic" value="sic" autocomplete="off">
+                            <label class="btn btn-outline-primary btn-sm role-pill" for="taRoleSic"><i class="fa-solid fa-star me-1"></i>SIC</label>
+                            <input class="btn-check" type="checkbox" name="teamAssignRole" id="taRoleOperator" value="operator" autocomplete="off">
+                            <label class="btn btn-outline-primary btn-sm role-pill" for="taRoleOperator"><i class="fa-solid fa-headset me-1"></i>Operator</label>
+                            <input class="btn-check" type="checkbox" name="teamAssignRole" id="taRoleDriver" value="driver" autocomplete="off">
+                            <label class="btn btn-outline-primary btn-sm role-pill" for="taRoleDriver"><i class="fa-solid fa-truck-medical me-1"></i>Driver</label>
+                            <input class="btn-check" type="checkbox" name="teamAssignRole" id="taRoleResponder" value="responder" autocomplete="off">
+                            <label class="btn btn-outline-primary btn-sm role-pill" for="taRoleResponder"><i class="fa-solid fa-kit-medical me-1"></i>Responder</label>
+                        </div>
+                        <div class="form-text mt-2" id="teamAssignRolesHint">Controls which SITREP dropdowns they appear in for their team (PCR By follows Responders).</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary btn-sm px-3" id="teamAssignSaveBtn" onclick="saveTeamAssignment()">
+                        <i class="fa-solid fa-check me-1"></i>Save Assignment
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- View Employee Modal -->
     <div class="modal fade" id="viewModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -950,8 +1030,58 @@
                             <input type="text" id="empEmployeeId" class="form-control">
                         </div>
                         <div class="col-md-6">
-                            <label for="empPosition" class="form-label">Position</label>
-                            <input type="text" id="empPosition" class="form-control">
+                            <label for="empPositionInput" class="form-label">Position</label>
+                            <input type="text" id="empPositionInput" class="form-control" oninput="suggestSitrepRolesFromPosition()">
+                        </div>
+                        <div class="col-12">
+                            <div class="border rounded-3 p-3 bg-light">
+                                <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-1 mb-2">
+                                    <h6 class="fw-bold mb-0 text-primary" style="font-size:.85rem;">SITREP Team &amp; Roles</h6>
+                                    <span class="form-text m-0">Drives SITREP form dropdowns, dashboards, and Crew Portal Team Summary</span>
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6 col-sm-3">
+                                        <input type="radio" class="btn-check" name="empTeamChoice" id="empTeamCardAlpha" value="Alpha" autocomplete="off">
+                                        <label class="team-choice-card team-c-alpha" for="empTeamCardAlpha">
+                                            <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Alpha</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                                            <span class="tcc-meta" data-team-count="Alpha">—</span>
+                                        </label>
+                                    </div>
+                                    <div class="col-6 col-sm-3">
+                                        <input type="radio" class="btn-check" name="empTeamChoice" id="empTeamCardBravo" value="Bravo" autocomplete="off">
+                                        <label class="team-choice-card team-c-bravo" for="empTeamCardBravo">
+                                            <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Bravo</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                                            <span class="tcc-meta" data-team-count="Bravo">—</span>
+                                        </label>
+                                    </div>
+                                    <div class="col-6 col-sm-3">
+                                        <input type="radio" class="btn-check" name="empTeamChoice" id="empTeamCardCharlie" value="Charlie" autocomplete="off">
+                                        <label class="team-choice-card team-c-charlie" for="empTeamCardCharlie">
+                                            <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Charlie</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                                            <span class="tcc-meta" data-team-count="Charlie">—</span>
+                                        </label>
+                                    </div>
+                                    <div class="col-6 col-sm-3">
+                                        <input type="radio" class="btn-check" name="empTeamChoice" id="empTeamCardUnassigned" value="" autocomplete="off" checked>
+                                        <label class="team-choice-card team-c-unassigned" for="empTeamCardUnassigned">
+                                            <span class="tcc-top"><span class="tcc-dot"></span><span class="tcc-name">Unassigned</span><i class="fa-solid fa-circle-check tcc-check"></i></span>
+                                            <span class="tcc-meta" data-team-count="Unassigned">—</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <label class="form-label small fw-semibold mb-2">SITREP Dropdown Roles</label>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <input class="btn-check" type="checkbox" name="empSitrepRole" id="empSitrepRoleSic" value="sic" autocomplete="off" onchange="markSitrepRolesTouched()">
+                                    <label class="btn btn-outline-primary btn-sm role-pill" for="empSitrepRoleSic"><i class="fa-solid fa-star me-1"></i>SIC</label>
+                                    <input class="btn-check" type="checkbox" name="empSitrepRole" id="empSitrepRoleOperator" value="operator" autocomplete="off" onchange="markSitrepRolesTouched()">
+                                    <label class="btn btn-outline-primary btn-sm role-pill" for="empSitrepRoleOperator"><i class="fa-solid fa-headset me-1"></i>Operator</label>
+                                    <input class="btn-check" type="checkbox" name="empSitrepRole" id="empSitrepRoleDriver" value="driver" autocomplete="off" onchange="markSitrepRolesTouched()">
+                                    <label class="btn btn-outline-primary btn-sm role-pill" for="empSitrepRoleDriver"><i class="fa-solid fa-truck-medical me-1"></i>Driver</label>
+                                    <input class="btn-check" type="checkbox" name="empSitrepRole" id="empSitrepRoleResponder" value="responder" autocomplete="off" onchange="markSitrepRolesTouched()">
+                                    <label class="btn btn-outline-primary btn-sm role-pill" for="empSitrepRoleResponder"><i class="fa-solid fa-kit-medical me-1"></i>Responder</label>
+                                </div>
+                                <div class="form-text mt-2">Which SITREP dropdowns they appear in for their team (multi-role allowed; PCR By follows Responders).</div>
+                            </div>
                         </div>
                         <div class="col-md-4">
                             <label for="empEmpType" class="form-label">Employment Type</label>
@@ -963,8 +1093,8 @@
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label for="empEligibility" class="form-label">Eligibility</label>
-                            <input type="text" id="empEligibility" class="form-control">
+                            <label for="empEligibilityInput" class="form-label">Eligibility</label>
+                            <input type="text" id="empEligibilityInput" class="form-control">
                         </div>
                         <div class="col-md-4">
                             <label for="empDateOfJoining" class="form-label">Date of Joining</label>

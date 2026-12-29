@@ -51,6 +51,7 @@ body { overflow-x: hidden; }
 }
 #employeeTable { font-size: 0.8rem; }
 #employeeTable .btn-sm { font-size: 0.75rem; }
+#employeeTable .emp-row-check { cursor: pointer; }
 
 @media (max-width: 767.98px) {
     .sidebar {
@@ -545,4 +546,145 @@ body.sitrep-display-mode .list-group-item-action:hover {
         object-fit: cover;
         display: block;
     }
+}
+
+/* ---- Team assignment: filter pills, soft team badges, assign modal ---- */
+.team-c-alpha      { --t-color: #dc3545; --t-bg: #fdecee; --t-border: #f1b0b7; --t-text: #9c1c24; --t-count-bg: #f8d7da; }
+.team-c-bravo      { --t-color: #0d6efd; --t-bg: #e8f1fd; --t-border: #9ec5fe; --t-text: #084298; --t-count-bg: #d0e2ff; }
+.team-c-charlie    { --t-color: #198754; --t-bg: #e8f6ef; --t-border: #a3cfbb; --t-text: #0f5132; --t-count-bg: #d1e7dd; }
+.team-c-unassigned { --t-color: #868e96; --t-bg: #f1f3f5; --t-border: #ced4da; --t-text: #495057; --t-count-bg: #e9ecef; }
+.team-c-all        { --t-color: #495057; --t-bg: #e9ecef; --t-border: #adb5bd; --t-text: #212529; --t-count-bg: #dee2e6; }
+
+.team-filter-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+.tf-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    font-size: .76rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #495057;
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.tf-pill:hover { border-color: var(--t-color); background: #fcfcfd; }
+.tf-pill:focus-visible { outline: 2px solid var(--t-color); outline-offset: 1px; }
+.tf-pill .tf-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--t-color); flex-shrink: 0; }
+.tf-pill .tf-count {
+    background: #f1f3f5;
+    color: #495057;
+    border-radius: 999px;
+    padding: 0 6px;
+    font-size: .7rem;
+    min-width: 20px;
+    text-align: center;
+}
+.tf-pill.team-c-unassigned .tf-dot { background: #fff; border: 1.5px solid #adb5bd; }
+.tf-pill.active {
+    background: var(--t-bg);
+    border-color: var(--t-color);
+    color: var(--t-text);
+}
+.tf-pill.active .tf-count { background: var(--t-count-bg); color: var(--t-text); }
+.tf-pill.active.team-c-unassigned .tf-dot { border-color: var(--t-text); }
+
+#teamBulkBar.team-bulk-bar {
+    background: #f0f5ff;
+    border-bottom: 1px solid #d6e4ff !important;
+    font-size: .8rem;
+}
+#teamBulkBar .bulk-hint { font-size: .74rem; }
+
+#employeeTable { font-size: 0.82rem; }
+#employeeTable thead th { white-space: nowrap; font-weight: 600; padding-top: 9px; padding-bottom: 9px; }
+#employeeTable td { vertical-align: middle; }
+#employeeTable th:first-child, #employeeTable td:first-child { width: 36px; text-align: center; }
+#employeeTable td[data-label="Employee ID"],
+#employeeTable td[data-label="Team"],
+#employeeTable td[data-label="Actions"] { white-space: nowrap; }
+
+.team-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    font-size: .74rem;
+    font-weight: 600;
+    line-height: 1.4;
+    border-radius: 999px;
+    background: var(--t-bg);
+    color: var(--t-text);
+    border: 1px solid var(--t-border);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: box-shadow .15s ease, border-color .15s ease, background .15s ease;
+}
+.team-pill .team-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--t-color); flex-shrink: 0; }
+.team-pill:hover { border-color: var(--t-color); box-shadow: 0 0 0 3px rgba(0, 0, 0, .05); }
+.team-pill:focus-visible { outline: 2px solid var(--t-color); outline-offset: 1px; }
+.team-pill .team-edit-icon { font-size: .62rem; opacity: 0; width: 0; overflow: hidden; transition: opacity .12s ease; }
+.team-pill:hover .team-edit-icon, .team-pill:focus-visible .team-edit-icon { opacity: .75; width: 9px; }
+.team-pill.team-c-unassigned { background: #fff; border-style: dashed; border-color: #adb5bd; color: #6c757d; }
+.team-pill.team-c-unassigned .team-dot { background: transparent; border: 1.5px solid #adb5bd; width: 6px; height: 6px; }
+.team-pill.team-c-unassigned:hover { border-color: #868e96; background: #f8f9fa; }
+
+.team-choice-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    height: 100%;
+    min-height: 64px;
+    padding: 10px 12px;
+    border: 1.5px solid #dee2e6;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    user-select: none;
+    transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.team-choice-card:hover { border-color: var(--t-color); background: #fafbfc; }
+.tcc-top { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: .86rem; color: #212529; }
+.tcc-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--t-color); flex-shrink: 0; }
+.tcc-name { white-space: nowrap; }
+.tcc-check { margin-left: auto; font-size: .85rem; color: var(--t-color); opacity: 0; transition: opacity .12s ease; }
+.tcc-meta { font-size: .72rem; color: #6c757d; padding-left: 16px; }
+.team-choice-card.team-c-unassigned .tcc-dot { background: #fff; border: 1.5px solid #adb5bd; }
+
+.btn-check:checked + .team-choice-card {
+    background: var(--t-bg);
+    border-color: var(--t-color);
+    box-shadow: 0 0 0 1px var(--t-color);
+}
+.btn-check:checked + .team-choice-card .tcc-check { opacity: 1; }
+.btn-check:checked + .team-choice-card .tcc-name { color: var(--t-text); }
+.btn-check:focus-visible + .team-choice-card { outline: 2px solid var(--t-color); outline-offset: 2px; }
+
+.role-pill { border-radius: 999px !important; font-weight: 500; padding-left: 12px; padding-right: 12px; }
+
+.ta-preview-chip {
+    display: inline-block;
+    background: #f1f3f5;
+    border: 1px solid #e2e5e9;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: .74rem;
+    margin: 2px 4px 2px 0;
+    color: #343a40;
+}
+
+@media (max-width: 576px) {
+    /* td:first-child becomes a stacked card row on mobile: undo desktop 36px checkbox column width */
+    #employeeTable td:first-child { width: auto; text-align: right; }
+    #employeeTable td:first-child .emp-row-check { margin-left: auto; }
+    #employeeTable td:first-child::before { float: left; }
+    /* Keep filter pills wrapping inside their header container rather than stretching children */
+    #page-employees .card-header > #teamFilterPills { flex: 1 1 100%; }
+    #teamBulkBar .bulk-hint:empty { display: none; }
 }

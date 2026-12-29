@@ -6,6 +6,41 @@ let currentViewEmergency = {};
 let currentPage = 1;
 const pageSize = 15;
 
+const selectedEmployeeIds = new Set();
+let activeTeamFilter = "";
+let teamAssignMode = "single";
+let teamAssignTargetIds = [];
+let teamAssignSaving = false;
+let sitrepRolesTouched = false;
+const SITREP_ROLE_ORDER = ["sic", "operator", "driver", "responder"];
+const SITREP_ROLE_LABELS = { sic: "SIC", operator: "Operator", driver: "Driver", responder: "Responder" };
+
+function markSitrepRolesTouched() {
+    sitrepRolesTouched = true;
+}
+
+function sitrepRoleLabels(roles) {
+    const arr = Array.isArray(roles) ? roles : [];
+    return SITREP_ROLE_ORDER.filter(r => arr.includes(r)).map(r => SITREP_ROLE_LABELS[r]);
+}
+
+function teamColorClass(team) {
+    return team === "Alpha" ? "team-c-alpha"
+        : team === "Bravo" ? "team-c-bravo"
+        : team === "Charlie" ? "team-c-charlie"
+        : "team-c-unassigned";
+}
+
+function teamBadgeHtml(team, empId) {
+    const label = team || "Unassigned";
+    return `<button type="button" class="team-pill ${teamColorClass(team)}" onclick="openSingleTeamModal(${empId})" title="Change team &amp; SITREP roles"><span class="team-dot"></span>${escapeHtml(label)}<i class="fa-solid fa-pen team-edit-icon"></i></button>`;
+}
+
+function setEmpTeamChoice(team) {
+    const v = team || "";
+    document.querySelectorAll('input[name="empTeamChoice"]').forEach(r => { r.checked = r.value === v; });
+}
+
 // Every browser -> accounts call goes through this. Supabase's client throws a
 // bare "non-2xx status code" for edge-function errors, so pull the real message
 // out of the response body or the real cause is invisible to the user.
@@ -105,19 +140,21 @@ document.addEventListener("DOMContentLoaded", async function () {
     } catch (err) {
         console.error("Load error:", err);
         document.getElementById("tableBody").innerHTML =
-            '<tr><td colspan="7" class="text-center text-danger py-4">Failed to load employees: ' + err.message + '</td></tr>';
+            '<tr><td colspan="9" class="text-center text-danger py-4">Failed to load employees: ' + err.message + '</td></tr>';
     }
 });
 
 function getFilteredData() {
-    const q = document.getElementById("searchInput").value.toLowerCase().trim();
-    if (!q) return employees;
-    return employees.filter(e =>
-        [e.first_name, e.middle_name, e.last_name].filter(Boolean).join(" ").toLowerCase().includes(q) ||
-        e.employee_id.toLowerCase().includes(q) ||
-        e.position.toLowerCase().includes(q) ||
-        e.employment_type.toLowerCase().includes(q)
-    );
+    const q = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
+    const teamFilter = activeTeamFilter || "";
+    return employees.filter(e => {
+        if (teamFilter && (e.team || "Unassigned") !== teamFilter) return false;
+        if (!q) return true;
+        return [e.first_name, e.middle_name, e.last_name].filter(Boolean).join(" ").toLowerCase().includes(q) ||
+            String(e.employee_id || "").toLowerCase().includes(q) ||
+            (e.position || "").toLowerCase().includes(q) ||
+            (e.employment_type || "").toLowerCase().includes(q);
+    });
 }
 
 function refreshTable() {
@@ -135,18 +172,23 @@ function tableName(emp) {
 }
 
 function renderTable() {
+    renderTeamFilterPills();
     const tbody = document.getElementById("tableBody");
     const start = (currentPage - 1) * pageSize;
     const page = filteredEmployees.slice(start, start + pageSize);
 
     if (page.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No employees found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">No employees found.</td></tr>';
+        syncSelectAllCheckbox();
+        updateTeamBulkBar();
         return;
     }
 
     tbody.innerHTML = page.map(emp => {
         const name = tableName(emp);
         const statusBadge = statusBadgeHtml(emp.status);
+        const teamBadge = teamBadgeHtml(emp.team, emp.employeeId);
+        const checked = selectedEmployeeIds.has(emp.employeeId) ? "checked" : "";
         const roleBadge = emp.role === "admin"
             ? '<span class="badge bg-warning text-dark">Admin</span>'
             : emp.role === "operator"
@@ -154,8 +196,10 @@ function renderTable() {
                 : '<span class="badge bg-secondary">Staff</span>';
 
         return `<tr>
+            <td data-label="Select" class="text-center"><input type="checkbox" class="form-check-input emp-row-check" ${checked} onchange="toggleEmployeeSelected(${emp.employeeId}, this.checked)" aria-label="Select ${escapeHtml(name)}"></td>
             <td data-label="Name" class="fw-medium">${escapeHtml(name)}</td>
             <td data-label="Employee ID">${escapeHtml(emp.employee_id)}</td>
+            <td data-label="Team">${teamBadge}</td>
             <td data-label="Position" class="d-none d-md-table-cell">${escapeHtml(emp.position)}</td>
             <td data-label="Emp. Type" class="d-none d-lg-table-cell">${escapeHtml(emp.employment_type)}</td>
             <td data-label="Status">${statusBadge}</td>
@@ -178,6 +222,275 @@ function renderTable() {
             </td>
         </tr>`;
     }).join("");
+
+    syncSelectAllCheckbox();
+    updateTeamBulkBar();
+}
+
+function currentPageEmployeeIds() {
+    const start = (currentPage - 1) * pageSize;
+    return filteredEmployees.slice(start, start + pageSize).map(e => e.employeeId);
+}
+
+function toggleEmployeeSelected(empId, checked) {
+    if (checked) selectedEmployeeIds.add(empId);
+    else selectedEmployeeIds.delete(empId);
+    syncSelectAllCheckbox();
+    updateTeamBulkBar();
+}
+
+function toggleSelectAllPage(checked) {
+    currentPageEmployeeIds().forEach(id => {
+        if (checked) selectedEmployeeIds.add(id);
+        else selectedEmployeeIds.delete(id);
+    });
+    document.querySelectorAll(".emp-row-check").forEach(cb => { cb.checked = checked; });
+    syncSelectAllCheckbox();
+    updateTeamBulkBar();
+}
+
+function clearEmployeeSelection() {
+    selectedEmployeeIds.clear();
+    document.querySelectorAll(".emp-row-check").forEach(cb => { cb.checked = false; });
+    syncSelectAllCheckbox();
+    updateTeamBulkBar();
+}
+
+function syncSelectAllCheckbox() {
+    const head = document.getElementById("selectAllEmployees");
+    if (!head) return;
+    const ids = currentPageEmployeeIds();
+    const selectedOnPage = ids.filter(id => selectedEmployeeIds.has(id)).length;
+    head.checked = ids.length > 0 && selectedOnPage === ids.length;
+    head.indeterminate = selectedOnPage > 0 && selectedOnPage < ids.length;
+}
+
+function renderTeamFilterPills() {
+    const wrap = document.getElementById("teamFilterPills");
+    const counts = { all: employees.length, Alpha: 0, Bravo: 0, Charlie: 0, Unassigned: 0 };
+    employees.forEach(e => {
+        const t = e.team || "Unassigned";
+        if (Object.prototype.hasOwnProperty.call(counts, t) && t !== "all") counts[t]++;
+    });
+
+    if (wrap) {
+        const defs = [
+            { key: "", label: "All", cls: "team-c-all", count: counts.all },
+            { key: "Alpha", label: "Alpha", cls: "team-c-alpha", count: counts.Alpha },
+            { key: "Bravo", label: "Bravo", cls: "team-c-bravo", count: counts.Bravo },
+            { key: "Charlie", label: "Charlie", cls: "team-c-charlie", count: counts.Charlie },
+            { key: "Unassigned", label: "Unassigned", cls: "team-c-unassigned", count: counts.Unassigned }
+        ];
+        wrap.innerHTML = defs.map(d =>
+            `<button type="button" class="tf-pill ${d.cls}${activeTeamFilter === d.key ? " active" : ""}" data-team-key="${d.key}" aria-pressed="${activeTeamFilter === d.key}" onclick="setTeamFilter('${d.key}')">` +
+            `<span class="tf-dot"></span><span>${d.label}</span><span class="tf-count">${d.count}</span></button>`
+        ).join("");
+    }
+
+    document.querySelectorAll("[data-team-count]").forEach(el => {
+        const k = el.getAttribute("data-team-count");
+        if (Object.prototype.hasOwnProperty.call(counts, k) && k !== "all") {
+            const n = counts[k];
+            el.textContent = `${n} member${n === 1 ? "" : "s"}`;
+        }
+    });
+}
+
+function setTeamFilter(team) {
+    activeTeamFilter = team || "";
+    filterTable();
+}
+
+function updateTeamBulkBar() {
+    const n = selectedEmployeeIds.size;
+    const bar = document.getElementById("teamBulkBar");
+    if (bar) {
+        bar.classList.toggle("d-none", n === 0);
+        bar.classList.toggle("d-flex", n > 0);
+    }
+    const countEl = document.getElementById("teamSelectedCount");
+    if (countEl) countEl.innerText = `${n} selected`;
+    const scopeEl = document.getElementById("bulkSelectionScope");
+    if (scopeEl) {
+        const pageIds = new Set(currentPageEmployeeIds());
+        const offPage = [...selectedEmployeeIds].filter(id => !pageIds.has(id)).length;
+        scopeEl.textContent = offPage > 0 ? `(${offPage} on other pages or filters)` : "";
+    }
+}
+
+function setTeamAssignChoice(team) {
+    const v = team || "";
+    document.querySelectorAll('input[name="teamAssignChoice"]').forEach(r => { r.checked = r.value === v; });
+}
+
+function setTeamAssignRoleBoxes(roles) {
+    const arr = Array.isArray(roles) ? roles : [];
+    document.querySelectorAll('input[name="teamAssignRole"]').forEach(cb => { cb.checked = arr.includes(cb.value); });
+}
+
+function syncTeamAssignRoleState() {
+    const isBulk = teamAssignMode === "bulk";
+    const keepWrap = document.getElementById("bulkKeepRolesWrap");
+    if (keepWrap) keepWrap.classList.toggle("d-none", !isBulk);
+    const keepRoles = isBulk && document.getElementById("bulkKeepRolesCheck").checked;
+    document.querySelectorAll('input[name="teamAssignRole"]').forEach(cb => { cb.disabled = keepRoles; });
+    const hint = document.getElementById("teamAssignRolesHint");
+    if (hint) {
+        hint.textContent = isBulk
+            ? (keepRoles
+                ? "Only teams will change. Each person's existing SITREP roles stay untouched."
+                : "Replaces every selected employee's SITREP roles with the pills ticked above (tick none to clear all roles).")
+            : "Controls which SITREP dropdowns they appear in for their team (PCR By follows Responders).";
+    }
+}
+
+function showTeamAssignModal() {
+    const el = document.getElementById("teamAssignModal");
+    const modal = bootstrap.Modal.getOrCreateInstance(el);
+    // Bootstrap ignores .show() while the modal is mid-fade (e.g. right after a save).
+    if (modal._isTransitioning) {
+        el.addEventListener("hidden.bs.modal", () => modal.show(), { once: true });
+    } else {
+        modal.show();
+    }
+}
+
+function openSingleTeamModal(empId) {
+    const emp = employees.find(e => e.employeeId === empId);
+    if (!emp) return alert("Employee not found.");
+
+    teamAssignMode = "single";
+    teamAssignTargetIds = [empId];
+
+    document.getElementById("teamAssignTitle").innerText = "Assign Team & Roles";
+    document.getElementById("teamAssignSubtitle").textContent =
+        `${tableName(emp)}${emp.employee_id ? " (" + emp.employee_id + ")" : ""}${emp.position ? " · " + emp.position : ""}`;
+
+    const preview = document.getElementById("teamAssignPeoplePreview");
+    preview.classList.add("d-none");
+    preview.innerHTML = "";
+
+    setTeamAssignChoice(emp.team || "");
+    setTeamAssignRoleBoxes(emp.sitrep_roles);
+    document.getElementById("bulkKeepRolesCheck").checked = true;
+    syncTeamAssignRoleState();
+    renderTeamFilterPills();
+
+    showTeamAssignModal();
+}
+
+function openBulkTeamModal() {
+    const ids = [...selectedEmployeeIds];
+    if (!ids.length) return;
+    const selected = ids.map(id => employees.find(e => e.employeeId === id)).filter(Boolean);
+    if (!selected.length) return;
+
+    teamAssignMode = "bulk";
+    teamAssignTargetIds = selected.map(e => e.employeeId);
+
+    document.getElementById("teamAssignTitle").innerText =
+        `Assign Team — ${selected.length} employee${selected.length === 1 ? "" : "s"}`;
+    const teamsInSelection = [...new Set(selected.map(e => e.team || ""))];
+    document.getElementById("teamAssignSubtitle").textContent = teamsInSelection.length === 1
+        ? `All currently ${teamsInSelection[0] || "Unassigned"} — choose a team below.`
+        : "Selected employees are on mixed teams — choose one team to apply to everyone.";
+
+    const preview = document.getElementById("teamAssignPeoplePreview");
+    preview.classList.remove("d-none");
+    const shown = selected.slice(0, 10).map(e => `<span class="ta-preview-chip">${escapeHtml(tableName(e))}</span>`).join("");
+    const more = selected.length > 10 ? `<span class="small text-muted ms-1">+${selected.length - 10} more</span>` : "";
+    preview.innerHTML = shown + more;
+
+    if (teamsInSelection.length === 1) {
+        setTeamAssignChoice(teamsInSelection[0]);
+    } else {
+        // Mixed teams: leave nothing pre-selected so nobody accidentally saves Unassigned.
+        document.querySelectorAll('input[name="teamAssignChoice"]').forEach(r => { r.checked = false; });
+    }
+    setTeamAssignRoleBoxes([]);
+    document.getElementById("bulkKeepRolesCheck").checked = true;
+    syncTeamAssignRoleState();
+    renderTeamFilterPills();
+
+    showTeamAssignModal();
+}
+
+async function saveTeamAssignment() {
+    if (teamAssignSaving) return;
+    const teamRadio = document.querySelector('input[name="teamAssignChoice"]:checked');
+    if (!teamRadio) return alert("Please choose a team.");
+
+    const team = teamRadio.value || null;
+    const label = team || "Unassigned";
+    const ids = [...teamAssignTargetIds];
+    if (!ids.length) return;
+
+    const isBulk = teamAssignMode === "bulk";
+    const empName = !isBulk && employees.find(e => e.employeeId === ids[0])
+        ? tableName(employees.find(e => e.employeeId === ids[0]))
+        : "";
+    const applyRoles = !isBulk || !document.getElementById("bulkKeepRolesCheck").checked;
+    const payload = { team };
+    const roles = applyRoles
+        ? SITREP_ROLE_ORDER.filter(r =>
+            Array.from(document.querySelectorAll('input[name="teamAssignRole"]:checked')).some(cb => cb.value === r))
+        : [];
+    if (applyRoles) payload.sitrep_roles = roles;
+
+    teamAssignSaving = true;
+    const btn = document.getElementById("teamAssignSaveBtn");
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving…';
+    }
+
+    try {
+        const updatedIds = [];
+        for (let i = 0; i < ids.length; i += 50) {
+            const chunk = ids.slice(i, i + 50);
+            // .select() surfaces silent RLS blocks as 0 returned rows.
+            const { data, error } = await supabaseClient
+                .from("employees")
+                .update(payload)
+                .in("id", chunk)
+                .select("id");
+            if (error) throw error;
+            (data || []).forEach(r => updatedIds.push(r.id));
+        }
+        if (updatedIds.length !== ids.length) {
+            throw new Error(`Only ${updatedIds.length} of ${ids.length} row(s) were updated — the rest were blocked.`);
+        }
+
+        const updatedSet = new Set(updatedIds);
+        employees.forEach(e => {
+            if (!updatedSet.has(e.employeeId)) return;
+            e.team = team || "";
+            if (applyRoles) e.sitrep_roles = roles.slice();
+        });
+
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("teamAssignModal")).hide();
+        if (isBulk) clearEmployeeSelection();
+
+        filteredEmployees = getFilteredData();
+        const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / pageSize));
+        if (currentPage > totalPages) currentPage = totalPages;
+        renderTable();
+        renderPagination();
+
+        if (isBulk) {
+            alert(`${updatedIds.length} employee(s) assigned to ${label}${applyRoles ? " and SITREP roles updated" : ""}.`);
+        } else {
+            alert(`${empName} assigned to ${label}${applyRoles ? " with SITREP roles updated" : ""}.`);
+        }
+    } catch (err) {
+        alert((isBulk ? "Bulk team assignment failed: " : "Team assignment failed: ") + err.message);
+    } finally {
+        teamAssignSaving = false;
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-check me-1"></i>Save Assignment';
+        }
+    }
 }
 
 function renderPagination() {
@@ -380,9 +693,10 @@ document.getElementById("empEducAttain").addEventListener("change", toggleEmpEdu
 function resetEmployeeForm() {
     editingEmployeeId = null;
     pendingEmpImage = null;
+    sitrepRolesTouched = false;
     document.getElementById("empPicPreview").src = "assets/images/img_placeholder.jpg";
     ["empUsername","empPassword","empFirstName","empMiddleName","empLastName","empDob","empAddress","empContact","empEmail",
-     "empEmployeeId","empPosition","empEligibility","empDateOfJoining","empEducInstitution","empEducCourse",
+     "empEmployeeId","empPositionInput","empEligibilityInput","empDateOfJoining","empEducInstitution","empEducCourse",
      "empContactPerson","empEmergencyRel","empEmergencyNo"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = "";
@@ -392,7 +706,32 @@ function resetEmployeeForm() {
         if (el) el.value = "";
     });
     document.getElementById("empStatus").value = "Active";
+    setEmpTeamChoice("");
+    document.querySelectorAll('input[name="empSitrepRole"]').forEach(cb => { cb.checked = false; });
     toggleEmpEduExtra();
+}
+
+// Pre-fill SITREP role checkboxes from the position text for a new employee.
+// Stops guessing once the admin ticks a role manually or when editing someone
+// who already has saved roles.
+function suggestSitrepRolesFromPosition() {
+    if (editingEmployeeId || sitrepRolesTouched) return;
+    const pos = (document.getElementById("empPositionInput").value || "").toLowerCase();
+    const suggested = [];
+    if (/\bsic\b|shift[\s-]*in[\s-]*charge/.test(pos)) suggested.push("sic");
+    if (/operator|dispatch|radio/.test(pos)) suggested.push("operator");
+    if (/driver/.test(pos)) suggested.push("driver");
+    if (/responder|paramedic|\bemt\b|medic/.test(pos)) suggested.push("responder");
+    document.querySelectorAll('input[name="empSitrepRole"]').forEach(cb => {
+        cb.checked = suggested.includes(cb.value);
+    });
+}
+
+function setSitrepRoleCheckboxes(roles) {
+    const arr = Array.isArray(roles) ? roles : [];
+    document.querySelectorAll('input[name="empSitrepRole"]').forEach(cb => {
+        cb.checked = arr.includes(cb.value);
+    });
 }
 
 function openAddEmployeeModal() {
@@ -425,9 +764,12 @@ async function openEditEmployeeModal(empId) {
     document.getElementById("empEmail").value = emp.email || "";
     document.getElementById("empBloodtype").value = emp.blood_type || "";
     document.getElementById("empEmployeeId").value = emp.employee_id || "";
-    document.getElementById("empPosition").value = emp.position || "";
+    document.getElementById("empPositionInput").value = emp.position || "";
+    setEmpTeamChoice(emp.team || "");
+    setSitrepRoleCheckboxes(emp.sitrep_roles);
+    sitrepRolesTouched = true;
     document.getElementById("empEmpType").value = emp.employment_type || "";
-    document.getElementById("empEligibility").value = emp.eligibility || "";
+    document.getElementById("empEligibilityInput").value = emp.eligibility || "";
     document.getElementById("empDateOfJoining").value = emp.date_of_joining || "";
     document.getElementById("empStatus").value = emp.status || "Active";
     document.getElementById("empEducAttain").value = emp.educational_attainment || "";
@@ -465,9 +807,11 @@ function collectEmployeeForm() {
         address: document.getElementById("empAddress").value.trim(),
         contact_number: document.getElementById("empContact").value.trim(),
         email: document.getElementById("empEmail").value.trim(),
-        position: document.getElementById("empPosition").value.trim(),
+        position: document.getElementById("empPositionInput").value.trim(),
+        team: (document.querySelector('input[name="empTeamChoice"]:checked')?.value) || null,
+        sitrep_roles: Array.from(document.querySelectorAll('input[name="empSitrepRole"]:checked')).map(cb => cb.value),
         employment_type: document.getElementById("empEmpType").value,
-        eligibility: document.getElementById("empEligibility").value.trim(),
+        eligibility: document.getElementById("empEligibilityInput").value.trim(),
         date_of_joining: document.getElementById("empDateOfJoining").value || null,
         status: document.getElementById("empStatus").value,
         educational_attainment: document.getElementById("empEducAttain").value,
@@ -520,11 +864,15 @@ async function saveEmployee() {
         }
 
         if (empId) {
-            const { error: empErr } = await supabaseClient
+            const { data: updatedEmp, error: empErr } = await supabaseClient
                 .from("employees")
                 .update(empData)
-                .eq("id", empId);
+                .eq("id", empId)
+                .select("id");
             if (empErr) throw empErr;
+            if (!updatedEmp || updatedEmp.length === 0) {
+                throw new Error("The employee details were not saved — the update was blocked.");
+            }
 
             const empRecord = employees.find(e => e.employeeId === empId);
             if (empRecord && empRecord.accountId) {
@@ -661,6 +1009,8 @@ async function reloadEmployees() {
                 contact_number: e.contact_number || "",
                 email: e.email || "",
                 position: e.position || "",
+                team: e.team || "",
+                sitrep_roles: Array.isArray(e.sitrep_roles) ? e.sitrep_roles : [],
                 employment_type: e.employment_type || "",
                 status: e.status || "Active",
                 eligibility: e.eligibility || "",
@@ -674,6 +1024,8 @@ async function reloadEmployees() {
             };
         });
 
+    const validIds = new Set(employees.map(e => e.employeeId));
+    [...selectedEmployeeIds].forEach(id => { if (!validIds.has(id)) selectedEmployeeIds.delete(id); });
     refreshTable();
     updateStats(employees);
 }
@@ -720,6 +1072,8 @@ async function exportEmployees() {
                     contact_number: e.contact_number || "",
                     email: e.email || "",
                     position: e.position || "",
+                    team: e.team || "Unassigned",
+                    sitrep_roles: sitrepRoleLabels(e.sitrep_roles).join("; "),
                     employment_type: e.employment_type || "",
                     status: e.status || "Active",
                     eligibility: e.eligibility || "",
@@ -739,7 +1093,7 @@ async function exportEmployees() {
         const fields = [
             "employee_id","first_name","middle_name","last_name","gender","date_of_birth","marital_status","blood_type",
             "address","contact_number","email",
-            "position","employment_type","status","eligibility","date_of_joining","educational_attainment","educational_institution","educational_course",
+            "position","team","sitrep_roles","employment_type","status","eligibility","date_of_joining","educational_attainment","educational_institution","educational_course",
             "role","username",
             "ec_contact_person","ec_relationship","ec_contact_number",
             "approved_leaves"
@@ -747,7 +1101,7 @@ async function exportEmployees() {
         const headers = [
             "Employee ID","First Name","Middle Name","Last Name","Gender","Date of Birth","Marital Status","Blood Type",
             "Address","Contact Number","Email",
-            "Position","Employment Type","Status","Eligibility","Date of Joining","Educational Attainment","Institution / University","Course / Major",
+            "Position","Team","SITREP Roles","Employment Type","Status","Eligibility","Date of Joining","Educational Attainment","Institution / University","Course / Major",
             "Role","Username",
             "Emergency Contact Person","Emergency Relationship","Emergency Contact Number",
             "Approved Leaves"
@@ -811,6 +1165,8 @@ async function openViewModal(empId) {
                 <div class="col-sm-4"><strong>Employee ID:</strong> ${val(emp.employee_id)}</div>
                 <div class="col-sm-4"><strong>Position:</strong> ${val(emp.position)}</div>
                 <div class="col-sm-4"><strong>Employment Type:</strong> ${val(emp.employment_type)}</div>
+                <div class="col-sm-4"><strong>Team Assignment:</strong> ${val(emp.team || "Unassigned")}</div>
+                <div class="col-sm-4"><strong>SITREP Roles:</strong> ${val(sitrepRoleLabels(emp.sitrep_roles).join(", ") || "—")}</div>
                 <div class="col-sm-4"><strong>Status:</strong> ${val(emp.status)}</div>
                 <div class="col-sm-4"><strong>Eligibility:</strong> ${val(emp.eligibility)}</div>
                 <div class="col-sm-4"><strong>Date of Joining:</strong> ${val(emp.date_of_joining)}</div>

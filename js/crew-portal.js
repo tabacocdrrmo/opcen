@@ -89,6 +89,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             username: acct.username,
             employee_id: emp.employee_id || "",
             position: emp.position || "",
+            team: emp.team || "",
             first_name: emp.first_name || "",
             middle_name: emp.middle_name || "",
             last_name: emp.last_name || "",
@@ -413,6 +414,7 @@ async function saveAndCompileProfile() {
             username: currentActiveUser,
             employee_id: empData.employee_id,
             position: empData.position,
+            team: (profileData && profileData.team) || "",
             first_name: empData.first_name,
             middle_name: empData.middle_name,
             last_name: empData.last_name,
@@ -979,10 +981,11 @@ function modeTeamOfEmployeeRecords() {
     return best || "";
 }
 
-// Detects the employee's team from the roster that fills the SITREP form
-// dropdowns (unique team when possible), falling back to the team they respond
-// with most across their own records. "" when undetermined.
+// Detects the employee's team: their DB-assigned team from opcen Admin first,
+// then the hardcoded SITREP roster (unique team when possible), then the team
+// they respond with most across their own records. "" when undetermined.
 function detectEmployeeTeam() {
+    if (profileData && profileData.team) return String(profileData.team);
     const name = profileData
         ? [profileData.first_name, profileData.middle_name, profileData.last_name].filter(Boolean).join(" ").trim()
         : "";

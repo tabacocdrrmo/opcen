@@ -107,11 +107,12 @@ Deno.serve(async (req) => {
 
     const { data: account, error: acctErr } = await callerClient
       .from("accounts")
-      .select("employee_id, employees(first_name, last_name, middle_name, status)")
+      .select("employee_id, employees(first_name, last_name, middle_name, status, team)")
       .eq("auth_user_id", callerUser.id)
       .maybeSingle();
     if (acctErr) throw acctErr;
-    const emp = account && account.employees;
+    const empEmbed = account && account.employees;
+    const emp = (Array.isArray(empEmbed) ? empEmbed[0] : empEmbed) as Record<string, any> | null;
 
     // Reassigned / Resigned / Terminated employees keep a valid token until it
     // expires, so the account row alone is not enough to authorize a request.
@@ -176,8 +177,9 @@ Deno.serve(async (req) => {
 
       const allSitreps = await getAllSitreps(apiUrl);
 
-      // Security: an employee may only view aggregates for teams they actually
-      // participate in (from the personnel fields of the shared sheet rows).
+      // Security: an employee may view aggregates for their DB-assigned team
+      // (so a new shuffle works before they respond on it) and for teams they
+      // actually participate in on past SITREP rows.
       const callerInvolved = (r: any) =>
         ["Responders", "Drivers", "PCR By", "Shift-In-Charge (SIC)", "Operator in Charge"]
           .some((f) =>
@@ -192,7 +194,8 @@ Deno.serve(async (req) => {
           if (t.trim()) callerTeams.add(t.trim());
         })
       );
-      if (!callerTeams.has(team)) {
+      const assignedTeam = String((emp && emp.team) || "").trim();
+      if (team !== assignedTeam && !callerTeams.has(team)) {
         return json({ error: "Not authorized" }, 403);
       }
 
