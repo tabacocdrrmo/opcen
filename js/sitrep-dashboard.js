@@ -621,6 +621,7 @@ function renderSitrepDashboard() {
     renderMonthlyChart(drill);
     renderRecommendations(drill);
     renderSitrepTable();
+    updateSitrepDisplayHeader();
 }
 
 function updateSitrepStats(rows, topRows) {
@@ -1348,10 +1349,23 @@ function updateSitrepDisplayHeader() {
 
     const fromEl = document.getElementById("sitrepDateFrom");
     const toEl = document.getElementById("sitrepDateTo");
-    const start = new Date(now.getFullYear(), 0, 1);
-    let from = fromEl && fromEl.value ? new Date(fromEl.value + "T00:00:00") : start;
-    let to = toEl && toEl.value ? new Date(toEl.value + "T00:00:00") : now;
-    if (isNaN(from)) from = start;
+    let from = fromEl && fromEl.value ? new Date(fromEl.value + "T00:00:00") : null;
+    let to = toEl && toEl.value ? new Date(toEl.value + "T00:00:00") : null;
+
+    // When date bounds are blank (e.g. "All Years"), show the actual filtered data range.
+    if (!from || isNaN(from) || !to || isNaN(to)) {
+        let minD = "";
+        let maxD = "";
+        getFilteredSitreps().forEach(r => {
+            const d = String(r["Call Date"] || "").slice(0, 10);
+            if (!d) return;
+            if (!minD || d < minD) minD = d;
+            if (!maxD || d > maxD) maxD = d;
+        });
+        if (!from || isNaN(from)) from = minD ? new Date(minD + "T00:00:00") : new Date(now.getFullYear(), 0, 1);
+        if (!to || isNaN(to)) to = maxD ? new Date(maxD + "T00:00:00") : now;
+    }
+    if (isNaN(from)) from = new Date(now.getFullYear(), 0, 1);
     if (isNaN(to)) to = now;
 
     const fmt = d => d.toLocaleDateString("en-US", { month: "long", day: "numeric" });
