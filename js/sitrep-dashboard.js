@@ -1357,7 +1357,10 @@ function updateSitrepDisplayHeader() {
     const fmt = d => d.toLocaleDateString("en-US", { month: "long", day: "numeric" });
     const fmtY = d => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
     const range = document.getElementById("sitrepDisplayRange");
-    if (range) range.textContent = fmt(from) + " - " + fmtY(to);
+    if (range) {
+        const fromText = from.getFullYear() === to.getFullYear() ? fmt(from) : fmtY(from);
+        range.textContent = fromText + " - " + fmtY(to);
+    }
 }
 
 function syncSitrepDisplayModeFromFullscreen() {
